@@ -1,113 +1,60 @@
-<!doctype html>
-<html lang="zh-CN" data-site="public-edge">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Public Edge — 健康感知的 Kubernetes 公共入口</title>
-    <meta name="description" content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。">
-    <meta name="theme-color" content="#f7f9fc">
-    <meta property="og:title" content="Public Edge — 健康感知的 Kubernetes 公共入口">
-    <meta property="og:description" content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。">
-    <meta property="og:url" content="https://public-edge.github.io/website/zh-CN/">
-    <link rel="canonical" href="https://public-edge.github.io/website/zh-CN/">
-    <link rel="alternate" hreflang="en" href="https://public-edge.github.io/website/en/">
-    <link rel="alternate" hreflang="zh-CN" href="https://public-edge.github.io/website/zh-CN/">
-    <link rel="alternate" hreflang="x-default" href="https://public-edge.github.io/website/en/">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://public-edge.github.io/website/sitemap.xml">
-    <link rel="icon" type="image/svg+xml" href="../mark.svg">
-    <link rel="stylesheet" href="../styles.css?v=20261023-oss-1">
-    <link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css">
-    <link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css">
-    <script src="../boot.js?v=20261023-oss-1"></script>
-    <script src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js" defer></script>
-    <script src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js" defer></script>
-    <script src="../site.js?v=20261023-oss-1" defer></script>
-  </head>
-  <body>
-    <div class="shell">
-    <re8ch-navigator product="public-edge" brand="Public Edge" locale="zh-CN" home-href="../zh-CN/" links='[{"label":"选择器","href":"../zh-CN/#selector"},{"label":"组件","href":"../zh-CN/#components"},{"label":"边界","href":"../zh-CN/#boundaries"},{"label":"安装","href":"../zh-CN/#install"}]' language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' language-mode="available" extra-actions='[]'></re8ch-navigator>
-    <main>
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <p class="eyebrow">Public Edge <span class="tag">开源 · Kubernetes + DNS</span></p>
-            <h1>按健康证据调度公共流量。</h1>
-            <p class="lead">Kubernetes 能暴露工作负载，却不决定此刻哪个区域边缘可达、有容量、且健康。Public Edge Manager 把这些证据转化为确定性的 DNS 应答和可审计的 PublicEdge 状态。</p>
-            <div class="actions"><a class="button primary" href="https://github.com/public-edge/public-edge-manager/blob/main/README.zh-CN.md" rel="noopener">快速开始</a><a class="button" href="https://github.com/public-edge/public-edge-manager" rel="noopener">查看代码</a></div>
-            <div class="stats"><div><span>权威 DNS</span><strong data-stat="dns">UDP+TCP</strong></div><div><span>Helm Chart</span><strong data-stat="chart">0.8.4</strong></div><div><span>默认发布</span><strong data-stat="default">关闭</strong></div><div><span>发布制品</span><strong data-stat="artifacts">已签名</strong></div></div>
-          </div>
-          <div class="figure" id="selector" data-edge>
-            <div class="figure-head"><b>边缘选择器</b><small>点击边缘节点，改变它的证据。</small></div>
-            <div class="figure-body"><svg viewBox="0 0 600 350" role="group" aria-label="边缘选择器"></svg></div>
-            <div class="figure-foot">
-              <div class="verdict" data-edge-verdict aria-live="polite"></div>
-              <div class="mono-pane lines" data-edge-pane></div>
-              <small class="fig-note">选择规则的模型。名称与域名均为占位。</small>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="components">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">组件</p><h2>一个权威、一个出口 Fabric、只读视图。</h2><p>每个部分只做一件事。决策写在 Kubernetes 状态里，视图永远不成为事实源。</p></div>
-          <div class="rows">
-            <article class="row"><span class="idx">01</span><h3>PublicEdgeManager</h3><p>Kubernetes 控制器与权威 DNS。从 Kubernetes 事实发现候选，排除过期、不可达或未就绪的候选，再按区域、容量与优先级选择。</p><a href="https://github.com/public-edge/public-edge-manager" rel="noopener">public-edge-manager →</a></article>
-            <article class="row"><span class="idx">02</span><h3>Mihomos Cluster</h3><p>出口 Fabric。每个打标节点使用节点本地代理；仅 Ready 的提供者在 Cilium 路由之外提供健康的区域与全球出口。</p><a href="https://github.com/public-edge/mihomos-cluster" rel="noopener">mihomos-cluster →</a></article>
-            <article class="row"><span class="idx">03</span><h3>Headlamp 插件</h3><p>以只读运维证据呈现边缘拓扑、出口与健康状态。</p><a href="https://github.com/public-edge/headlamp-public-edge" rel="noopener">headlamp-public-edge →</a></article>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="boundaries">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">边界</p><h2>它选择边缘，但不接管网络。</h2><p>Public Edge Manager 与应用和 DNS 提供商无关。可选集成只补充证据或发布能力，没有一个是必需的。</p></div>
-          <div class="split"><div class="panel"><h3>Public Edge Manager 负责</h3><ul><li><b>候选发现</b> · 来自 Node、Gateway 与 Service，而非私有清单</li><li><b>按证据排除</b> · 过期、不可达或未就绪的候选不会被发布</li><li><b>受控故障转移</b> · 短暂探测失败期间保持最近一次良好</li><li><b>权威 DNS</b> · 委派区域，支持 UDP 与 TCP</li></ul></div><div class="panel other"><h3>它从不配置</h3><ul><li><b>路由器、NAT 与 BGP</b> · 由原有运维负责</li><li><b>证书与应用路由</b> · 由各自控制器负责</li><li><b>DNS 提供商凭据</b> · ExternalDNS 写入 PowerDNS，凭据留在那里</li><li><b>路径证据</b> · 读取 AdvFab 的 NetworkPathAssessment 资源</li></ul></div></div>
-        </div>
-      </section>
-      <section class="section" id="install">
-        <div class="wrap install">
-          <div>
-            <div class="section-head"><p class="eyebrow">安装</p><h2>证据就绪之前，什么都不会发布。</h2><p>Chart 默认 enabled: false。只有配置好服务目录、nameserver 回退与就绪证据后，边缘才会被发布。</p></div>
-            <ol class="steps"><li>复制示例 values，替换所有文档中的地址与域名。</li><li>安装签名的 OCI Chart。</li><li>注册服务，并在最小权限的 CLI Pod 中查看推导出的状态。</li></ol>
-            <div class="actions"><a class="button" href="https://github.com/public-edge/public-edge-manager/blob/main/docs/CLI.md" rel="noopener">CLI 指南 →</a></div>
-          </div>
-          <div class="code">
-            <div class="code-head"><span>install.sh</span><button class="copy" type="button" data-copy-target="code-public-edge" data-copied="已复制">复制</button></div>
-            <pre id="code-public-edge">helm install public-edge-manager \
-  oci://ghcr.io/public-edge/charts/public-edge-manager \
-  --version 0.8.4 \
-  --namespace public-edge-system --create-namespace \
-  --values values-production.yaml
+<!DOCTYPE html>
 
-<span class="c"># 注册服务，然后查看状态</span>
-kubectl -n public-edge-system exec deploy/public-edge-manager-cli -- \
-  edgectl service-register app.example.com \
-  --service app --class web --probe-path /healthz
-kubectl -n public-edge-system exec deploy/public-edge-manager-cli -- \
-  edgectl status</pre>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="family">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">开源云产品家族</p><h2>三份可以组合的合约。</h2><p>AdvFab 生产路径证据，Public Edge 用它回答 DNS，Among Clusters 让集群互联而不共享密钥。RE8CH Cloud 以托管服务形式运行这三者。</p></div>
-          <div class="family">
-            <a href="https://advfab.org/zh-CN/"><span class="fam-mark"><img src="../marks/advfab.svg" alt="" width="26" height="26"><b>AdvFab</b></span><p>Kubernetes 网络证据控制器。</p><small>开源</small></a>
-            <a href="https://public-edge.github.io/website/zh-CN/" aria-current="page"><span class="fam-mark"><img src="../marks/public-edge.svg" alt="" width="26" height="26"><b>Public Edge</b></span><p>健康感知的公共入口与权威 DNS。</p><small>开源</small></a>
-            <a href="https://among-clusters.github.io/website/zh-CN/"><span class="fam-mark"><img src="../marks/among-clusters.svg" alt="" width="26" height="26"><b>Among Clusters</b></span><p>面向 BYOC 服务的主权集群互联。</p><small>开源</small></a>
-            <a href="https://cluster.re8ch.com/zh-CN/"><span class="fam-mark"><img src="https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon-no-edge.svg" alt="" width="26" height="26"><b>RE8CH Cloud</b></span><p>基于这些项目构建的托管集群网络。</p><small>托管</small></a>
-          </div>
-        </div>
-      </section>
-      <section class="section">
-        <div class="wrap closing">
-          <div class="section-head"><h2>展示能力，保护基础设施。</h2><p>官网与路线图只包含产品合约、脱敏图示与已评审证据。内部地址、路由表、租户、凭据与原始遥测保留在各自的事实系统中。</p></div>
-          <div class="actions"><a class="button primary" href="https://github.com/public-edge/public-edge-manager/issues" rel="noopener">路线图</a><a class="button" href="https://github.com/public-edge/public-edge-manager/blob/main/research/MULTI_NODE_SIMULATION.zh-CN.md" rel="noopener">模拟研究</a></div>
-        </div>
-      </section>
-    </main>
-    <re8ch-footer locale="zh-CN" theme="light" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' language-mode="available" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script type="application/json" id="site-copy">{"zone":"权威 DNS","zoneFoot":"确定性应答","regions":{"apac":"亚太","emea":"欧洲","amer":"美洲"},"regionsShort":{"apac":"APAC","emea":"EU","amer":"AMER"},"clients":"客户端区域","states":{"healthy":"健康","full":"容量已满","failing":"探测失败","unready":"Gateway 未就绪","expired":"保持期结束"},"cycleHint":"按下以改变证据","fallback":"nameserver 回退","excluded":"已排除","holding":"保持中","lkg":"最近一次良好，剩余 {s}s","verdict":{"okTitle":"每个区域都由本区域服务","ok":"每个客户端都得到本区域优先级最高的健康边缘。","holdTitle":"保持最近一次良好的应答","hold":"短暂的探测失败不会立刻翻转 DNS。保持期结束仍失败，该边缘才会被排除。","crossTitle":"跨区域故障转移","cross":"某个区域已没有合格边缘，它的客户端按优先级得到下一个健康边缘。","changed":"应答已变化：{list}。"}}</script>
-    <script src="../edge.js?v=20261023-oss-1" defer></script>
-  </body>
+<html data-site="public-edge" data-theme="dark" data-theme-lock="dark" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Public Edge — 健康感知的 Kubernetes 公共入口</title>
+<meta content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。" name="description"/>
+<meta content="#000000" name="theme-color"/>
+<meta content="Public Edge — 健康感知的 Kubernetes 公共入口" property="og:title"/>
+<meta content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。" property="og:description"/>
+<meta content="https://public-edge.github.io/website/zh-CN/" property="og:url"/>
+<link href="https://public-edge.github.io/website/zh-CN/" rel="canonical"/>
+<link href="https://public-edge.github.io/website/en/" hreflang="en" rel="alternate"/>
+<link href="https://public-edge.github.io/website/zh-CN/" hreflang="zh-CN" rel="alternate"/>
+<link href="https://public-edge.github.io/website/en/" hreflang="x-default" rel="alternate"/>
+<link href="https://public-edge.github.io/website/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
+<link href="../mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="../stage.css?v=20261211-stage-1" rel="stylesheet"/><link href="../styles.css?v=20261211-stage-1" rel="stylesheet"/>
+<link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
+<link href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css" rel="stylesheet"/>
+<script src="../boot.js?v=20261211-stage-1"></script>
+<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
+<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
+<script defer="" src="../site.js?v=20261211-stage-1"></script>
+</head>
+<body class="stage">
+<div class="shell">
+<re8ch-navigator brand="Public Edge" extra-actions="[]" home-href="../zh-CN/" language-mode="available" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' links='[{"label":"选择器","href":"../zh-CN/#selector"},{"label":"组件","href":"../zh-CN/#components"},{"label":"边界","href":"../zh-CN/#boundaries"},{"label":"安装","href":"../zh-CN/#install"}]' locale="zh-CN" product="public-edge" theme="dark"></re8ch-navigator>
+<main>
+<header class="hero">
+<div class="hero-copy">
+<p class="eyebrow">Public Edge</p>
+<h1>按健康证据调度公共流量。</h1>
+<p class="lede">Public Edge Manager 把可达性、容量与健康证据，变成<b>确定性的 DNS 应答。</b></p>
+<div class="ctas"><a class="pill" href="https://github.com/public-edge/public-edge-manager/blob/main/README.zh-CN.md" rel="noopener">快速开始</a><a class="more" href="https://github.com/public-edge/public-edge-manager" rel="noopener">查看代码</a></div>
+</div>
+<div class="hero-figure"><div class="figure" data-edge="" id="selector">
+<div class="figure-head"><b>边缘选择器</b><small>点击边缘节点，改变它的证据。</small></div>
+<div class="figure-body"><svg aria-label="边缘选择器" role="group" viewbox="0 0 600 350"></svg></div>
+<div class="figure-foot">
+<div aria-live="polite" class="verdict" data-edge-verdict=""></div>
+<div class="mono-pane lines" data-edge-pane=""></div>
+<small class="fig-note">选择规则的模型。名称与域名均为占位。</small>
+</div>
+</div></div>
+</header>
+<section class="chapter facts"><div class="figure-row readings"><div><strong data-stat="dns">UDP+TCP</strong><span>权威 DNS</span></div><div><strong data-stat="chart">0.8.4</strong><span>Helm Chart</span></div><div><strong data-stat="default">关闭</strong><span>默认发布</span></div><div><strong data-stat="artifacts">已签名</strong><span>发布制品</span></div></div></section>
+<section class="chapter" id="components"><h2>一个权威、一个出口 Fabric、只读视图。</h2><p class="lede">每个部分只做一件事。决策写在 Kubernetes 状态里，视图永远不成为事实源。</p><div class="figure-row cards"><div><strong>PublicEdgeManager</strong><p>Kubernetes 控制器与权威 DNS。从 Kubernetes 事实发现候选，排除过期、不可达或未就绪的候选，再按区域、容量与优先级选择。</p><a class="more" href="https://github.com/public-edge/public-edge-manager" rel="noopener">public-edge-manager</a></div><div><strong>Mihomos Cluster</strong><p>出口 Fabric。每个打标节点使用节点本地代理；仅 Ready 的提供者在 Cilium 路由之外提供健康的区域与全球出口。</p><a class="more" href="https://github.com/public-edge/mihomos-cluster" rel="noopener">mihomos-cluster</a></div><div><strong>Headlamp 插件</strong><p>以只读运维证据呈现边缘拓扑、出口与健康状态。</p><a class="more" href="https://github.com/public-edge/headlamp-public-edge" rel="noopener">headlamp-public-edge</a></div></div></section>
+<section class="chapter paper" id="boundaries"><h2>它选择边缘，但不接管网络。</h2><p class="lede">Public Edge Manager 与应用和 DNS 提供商无关。可选集成只补充证据或发布能力，没有一个是必需的。</p><div class="figure-row pair"><div class="yes"><h3>Public Edge Manager 负责</h3><ul><li><b>候选发现</b><span>来自 Node、Gateway 与 Service，而非私有清单</span></li><li><b>按证据排除</b><span>过期、不可达或未就绪的候选不会被发布</span></li><li><b>受控故障转移</b><span>短暂探测失败期间保持最近一次良好</span></li><li><b>权威 DNS</b><span>委派区域，支持 UDP 与 TCP</span></li></ul></div><div class="no"><h3>它从不配置</h3><ul><li><b>路由器、NAT 与 BGP</b><span>由原有运维负责</span></li><li><b>证书与应用路由</b><span>由各自控制器负责</span></li><li><b>DNS 提供商凭据</b><span>ExternalDNS 写入 PowerDNS，凭据留在那里</span></li><li><b>路径证据</b><span>读取 AdvFab 的 NetworkPathAssessment 资源</span></li></ul></div></div></section>
+<section class="chapter" id="install"><h2>证据就绪之前，什么都不会发布。</h2><p class="lede">Chart 默认 enabled: false。只有配置好服务目录、nameserver 回退与就绪证据后，边缘才会被发布。</p><ol class="figure-row steps"><li><span>复制示例 values，替换所有文档中的地址与域名。</span></li><li><span>安装签名的 OCI Chart。</span></li><li><span>注册服务，并在最小权限的 CLI Pod 中查看推导出的状态。</span></li></ol><p class="command"><code>helm install public-edge-manager</code></p><div class="ctas"><a class="more" href="https://github.com/public-edge/public-edge-manager/blob/main/docs/CLI.md" rel="noopener">CLI 指南</a></div></section>
+<section class="chapter" id="family"><h2>三份可以组合的合约。</h2><p class="lede">AdvFab 生产路径证据，Public Edge 用它回答 DNS，Among Clusters 让集群互联而不共享密钥。RE8CH Cloud 以托管服务形式运行这三者。</p><div class="figure-row family"><a href="https://advfab.org/zh-CN/"><img alt="" height="26" src="../marks/advfab.svg" width="26"/><strong>AdvFab</strong><p>Kubernetes 网络证据控制器。</p><small>开源</small></a><a aria-current="page" href="https://public-edge.github.io/website/zh-CN/"><img alt="" height="26" src="../marks/public-edge.svg" width="26"/><strong>Public Edge</strong><p>健康感知的公共入口与权威 DNS。</p><small>开源</small></a><a href="https://among-clusters.github.io/website/zh-CN/"><img alt="" height="26" src="../marks/among-clusters.svg" width="26"/><strong>Among Clusters</strong><p>面向 BYOC 服务的主权集群互联。</p><small>开源</small></a><a href="https://cluster.re8ch.com/zh-CN/"><img alt="" height="26" src="https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon-no-edge.svg" width="26"/><strong>RE8CH Cloud</strong><p>基于这些项目构建的托管集群网络。</p><small>托管</small></a></div></section>
+<section class="end"><h2>展示能力，保护基础设施。</h2><p class="lede">官网与路线图只包含产品合约、脱敏图示与已评审证据。内部地址、路由表、租户、凭据与原始遥测保留在各自的事实系统中。</p><div class="ctas"><a class="pill" href="https://github.com/public-edge/public-edge-manager/issues" rel="noopener">路线图</a><a class="more" href="https://github.com/public-edge/public-edge-manager/blob/main/research/MULTI_NODE_SIMULATION.zh-CN.md" rel="noopener">模拟研究</a></div></section>
+</main>
+<re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' locale="zh-CN" theme="dark"></re8ch-footer>
+</div>
+<script id="site-copy" type="application/json">{"zone":"权威 DNS","zoneFoot":"确定性应答","regions":{"apac":"亚太","emea":"欧洲","amer":"美洲"},"regionsShort":{"apac":"APAC","emea":"EU","amer":"AMER"},"clients":"客户端区域","states":{"healthy":"健康","full":"容量已满","failing":"探测失败","unready":"Gateway 未就绪","expired":"保持期结束"},"cycleHint":"按下以改变证据","fallback":"nameserver 回退","excluded":"已排除","holding":"保持中","lkg":"最近一次良好，剩余 {s}s","verdict":{"okTitle":"每个区域都由本区域服务","ok":"每个客户端都得到本区域优先级最高的健康边缘。","holdTitle":"保持最近一次良好的应答","hold":"短暂的探测失败不会立刻翻转 DNS。保持期结束仍失败，该边缘才会被排除。","crossTitle":"跨区域故障转移","cross":"某个区域已没有合格边缘，它的客户端按优先级得到下一个健康边缘。","changed":"应答已变化：{list}。"}}</script>
+<script defer="" src="../edge.js?v=20261211-stage-1"></script>
+</body>
 </html>
