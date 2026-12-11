@@ -5,7 +5,7 @@
   var stored = null;
   try { stored = localStorage.getItem('re8ch-product-theme'); } catch (error) { stored = null; }
   var dark = stored === 'dark' || ((stored === null || stored === 'auto' || stored === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.theme = root.dataset.themeLock || (dark ? 'dark' : 'light');
 
   var script = document.currentScript;
   var site = root.dataset.site;

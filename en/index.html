@@ -1,113 +1,60 @@
-<!doctype html>
-<html lang="en" data-site="public-edge">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Public Edge — Health-aware public ingress for Kubernetes</title>
-    <meta name="description" content="Public Edge Manager turns Kubernetes, Gateway, network-path and probe evidence into deterministic DNS answers for the healthy regional edge.">
-    <meta name="theme-color" content="#f7f9fc">
-    <meta property="og:title" content="Public Edge — Health-aware public ingress for Kubernetes">
-    <meta property="og:description" content="Public Edge Manager turns Kubernetes, Gateway, network-path and probe evidence into deterministic DNS answers for the healthy regional edge.">
-    <meta property="og:url" content="https://public-edge.github.io/website/en/">
-    <link rel="canonical" href="https://public-edge.github.io/website/en/">
-    <link rel="alternate" hreflang="en" href="https://public-edge.github.io/website/en/">
-    <link rel="alternate" hreflang="zh-CN" href="https://public-edge.github.io/website/zh-CN/">
-    <link rel="alternate" hreflang="x-default" href="https://public-edge.github.io/website/en/">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://public-edge.github.io/website/sitemap.xml">
-    <link rel="icon" type="image/svg+xml" href="../mark.svg">
-    <link rel="stylesheet" href="../styles.css?v=20261023-oss-1">
-    <link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css">
-    <link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css">
-    <script src="../boot.js?v=20261023-oss-1"></script>
-    <script src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js" defer></script>
-    <script src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js" defer></script>
-    <script src="../site.js?v=20261023-oss-1" defer></script>
-  </head>
-  <body>
-    <div class="shell">
-    <re8ch-navigator product="public-edge" brand="Public Edge" locale="en" home-href="../en/" links='[{"label":"Selector","href":"../en/#selector"},{"label":"Components","href":"../en/#components"},{"label":"Boundaries","href":"../en/#boundaries"},{"label":"Install","href":"../en/#install"}]' language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' language-mode="available" extra-actions='[]'></re8ch-navigator>
-    <main>
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <p class="eyebrow">Public Edge <span class="tag">Open source · Kubernetes + DNS</span></p>
-            <h1>Route public traffic by health, not hope.</h1>
-            <p class="lead">Kubernetes can expose workloads, but it does not decide which regional edge is reachable, has capacity and is healthy right now. Public Edge Manager turns that evidence into deterministic DNS answers and auditable PublicEdge status.</p>
-            <div class="actions"><a class="button primary" href="https://github.com/public-edge/public-edge-manager#quick-start" rel="noopener">Quick start</a><a class="button" href="https://github.com/public-edge/public-edge-manager" rel="noopener">Explore the code</a></div>
-            <div class="stats"><div><span>Authoritative DNS</span><strong data-stat="dns">UDP+TCP</strong></div><div><span>Helm chart</span><strong data-stat="chart">0.8.4</strong></div><div><span>Publishes by default</span><strong data-stat="default">Off</strong></div><div><span>Releases</span><strong data-stat="artifacts">Signed</strong></div></div>
-          </div>
-          <div class="figure" id="selector" data-edge>
-            <div class="figure-head"><b>Edge selector</b><small>Click an edge to change its evidence.</small></div>
-            <div class="figure-body"><svg viewBox="0 0 600 350" role="group" aria-label="Edge selector"></svg></div>
-            <div class="figure-foot">
-              <div class="verdict" data-edge-verdict aria-live="polite"></div>
-              <div class="mono-pane lines" data-edge-pane></div>
-              <small class="fig-note">A model of the selection rules. Names and domains are placeholders.</small>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="components">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">Components</p><h2>One authority, one egress fabric, read-only views.</h2><p>Each part has one job. The decision lives in Kubernetes status, and the views never become the source of truth.</p></div>
-          <div class="rows">
-            <article class="row"><span class="idx">01</span><h3>PublicEdgeManager</h3><p>Kubernetes controller and authoritative DNS. Discovers candidates from Kubernetes facts, excludes stale, unreachable or unready ones, and selects by locality, capacity and priority.</p><a href="https://github.com/public-edge/public-edge-manager" rel="noopener">public-edge-manager →</a></article>
-            <article class="row"><span class="idx">02</span><h3>Mihomos Cluster</h3><p>Egress fabric. Every labelled node consumes a node-local proxy; Ready-only providers offer healthy regional and global exits next to Cilium routing.</p><a href="https://github.com/public-edge/mihomos-cluster" rel="noopener">mihomos-cluster →</a></article>
-            <article class="row"><span class="idx">03</span><h3>Headlamp plugins</h3><p>Show edge topology, exits and health as read-only operational evidence.</p><a href="https://github.com/public-edge/headlamp-public-edge" rel="noopener">headlamp-public-edge →</a></article>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="boundaries">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">Boundaries</p><h2>It chooses the edge. It does not run the network.</h2><p>Public Edge Manager is application- and DNS-provider-agnostic. Optional integrations add evidence or publication; none of them is required.</p></div>
-          <div class="split"><div class="panel"><h3>Public Edge Manager does</h3><ul><li><b>Candidate discovery</b> · from Nodes, Gateways and Services, not a private inventory</li><li><b>Exclusion on evidence</b> · stale, unreachable or unready candidates never publish</li><li><b>Controlled failover</b> · last-known-good through short probe failures</li><li><b>Authoritative DNS</b> · delegated zone over UDP and TCP</li></ul></div><div class="panel other"><h3>It never configures</h3><ul><li><b>Routers, NAT and BGP</b> · owned by their existing operators</li><li><b>Certificates and app routes</b> · owned by their controllers</li><li><b>DNS provider credentials</b> · ExternalDNS writes to PowerDNS; the credential stays there</li><li><b>Path evidence</b> · read from AdvFab NetworkPathAssessment resources</li></ul></div></div>
-        </div>
-      </section>
-      <section class="section" id="install">
-        <div class="wrap install">
-          <div>
-            <div class="section-head"><p class="eyebrow">Install</p><h2>Nothing is published until the evidence is there.</h2><p>The chart defaults to enabled: false. An edge is only published once the service directory, nameserver fallback and readiness evidence are configured.</p></div>
-            <ol class="steps"><li>Copy the example values and replace every documentation address and domain.</li><li>Install the signed OCI chart.</li><li>Register a service and inspect the derived status from the least-privilege CLI pod.</li></ol>
-            <div class="actions"><a class="button" href="https://github.com/public-edge/public-edge-manager/blob/main/docs/CLI.md" rel="noopener">CLI guide →</a></div>
-          </div>
-          <div class="code">
-            <div class="code-head"><span>install.sh</span><button class="copy" type="button" data-copy-target="code-public-edge" data-copied="Copied">Copy</button></div>
-            <pre id="code-public-edge">helm install public-edge-manager \
-  oci://ghcr.io/public-edge/charts/public-edge-manager \
-  --version 0.8.4 \
-  --namespace public-edge-system --create-namespace \
-  --values values-production.yaml
+<!DOCTYPE html>
 
-<span class="c"># Register a service, then inspect</span>
-kubectl -n public-edge-system exec deploy/public-edge-manager-cli -- \
-  edgectl service-register app.example.com \
-  --service app --class web --probe-path /healthz
-kubectl -n public-edge-system exec deploy/public-edge-manager-cli -- \
-  edgectl status</pre>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="family">
-        <div class="wrap">
-          <div class="section-head"><p class="eyebrow">Open-source cloud family</p><h2>Three contracts that compose.</h2><p>AdvFab produces path evidence, Public Edge consumes it to answer DNS, and Among Clusters connects clusters without sharing their keys. RE8CH Cloud runs all three as a managed service.</p></div>
-          <div class="family">
-            <a href="https://advfab.org/"><span class="fam-mark"><img src="../marks/advfab.svg" alt="" width="26" height="26"><b>AdvFab</b></span><p>Network evidence controller for Kubernetes.</p><small>Open source</small></a>
-            <a href="https://public-edge.github.io/website/en/" aria-current="page"><span class="fam-mark"><img src="../marks/public-edge.svg" alt="" width="26" height="26"><b>Public Edge</b></span><p>Health-aware public ingress and authoritative DNS.</p><small>Open source</small></a>
-            <a href="https://among-clusters.github.io/website/en/"><span class="fam-mark"><img src="../marks/among-clusters.svg" alt="" width="26" height="26"><b>Among Clusters</b></span><p>Sovereign cluster peering for BYOC services.</p><small>Open source</small></a>
-            <a href="https://cluster.re8ch.com/en/"><span class="fam-mark"><img src="https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon-no-edge.svg" alt="" width="26" height="26"><b>RE8CH Cloud</b></span><p>The managed cluster network built on these projects.</p><small>Managed</small></a>
-          </div>
-        </div>
-      </section>
-      <section class="section">
-        <div class="wrap closing">
-          <div class="section-head"><h2>Show capability. Protect infrastructure.</h2><p>The site and roadmap contain product contracts, sanitized diagrams and reviewed evidence only. Internal addresses, routing tables, tenants, credentials and raw telemetry stay in their systems of record.</p></div>
-          <div class="actions"><a class="button primary" href="https://github.com/public-edge/public-edge-manager/issues" rel="noopener">Roadmap</a><a class="button" href="https://github.com/public-edge/public-edge-manager/blob/main/research/MULTI_NODE_SIMULATION.md" rel="noopener">Simulation study</a></div>
-        </div>
-      </section>
-    </main>
-    <re8ch-footer locale="en" theme="light" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' language-mode="available" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script type="application/json" id="site-copy">{"zone":"authoritative DNS","zoneFoot":"deterministic answers","regions":{"apac":"Asia Pacific","emea":"Europe","amer":"Americas"},"regionsShort":{"apac":"APAC","emea":"EU","amer":"AMER"},"clients":"client locality","states":{"healthy":"healthy","full":"at capacity","failing":"probe failing","unready":"gateway unready","expired":"hold expired"},"cycleHint":"Press to change its evidence","fallback":"nameserver fallback","excluded":"excluded","holding":"holding","lkg":"last known good, {s}s left","verdict":{"okTitle":"Every locality is served in region","ok":"Each client gets its own region’s highest-priority healthy edge.","holdTitle":"Holding the last known good answer","hold":"A short probe failure does not flip DNS. If the probe still fails when the hold ends, the edge is excluded.","crossTitle":"Failing over across regions","cross":"No eligible edge is left in a region, so its clients get the next healthy edge by priority.","changed":"Answer changed for: {list}."}}</script>
-    <script src="../edge.js?v=20261023-oss-1" defer></script>
-  </body>
+<html data-site="public-edge" data-theme="dark" data-theme-lock="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Public Edge — Health-aware public ingress for Kubernetes</title>
+<meta content="Public Edge Manager turns Kubernetes, Gateway, network-path and probe evidence into deterministic DNS answers for the healthy regional edge." name="description"/>
+<meta content="#000000" name="theme-color"/>
+<meta content="Public Edge — Health-aware public ingress for Kubernetes" property="og:title"/>
+<meta content="Public Edge Manager turns Kubernetes, Gateway, network-path and probe evidence into deterministic DNS answers for the healthy regional edge." property="og:description"/>
+<meta content="https://public-edge.github.io/website/en/" property="og:url"/>
+<link href="https://public-edge.github.io/website/en/" rel="canonical"/>
+<link href="https://public-edge.github.io/website/en/" hreflang="en" rel="alternate"/>
+<link href="https://public-edge.github.io/website/zh-CN/" hreflang="zh-CN" rel="alternate"/>
+<link href="https://public-edge.github.io/website/en/" hreflang="x-default" rel="alternate"/>
+<link href="https://public-edge.github.io/website/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
+<link href="../mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="../stage.css?v=20261211-stage-1" rel="stylesheet"/><link href="../styles.css?v=20261211-stage-1" rel="stylesheet"/>
+<link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
+<link href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css" rel="stylesheet"/>
+<script src="../boot.js?v=20261211-stage-1"></script>
+<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
+<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
+<script defer="" src="../site.js?v=20261211-stage-1"></script>
+</head>
+<body class="stage">
+<div class="shell">
+<re8ch-navigator brand="Public Edge" extra-actions="[]" home-href="../en/" language-mode="available" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' links='[{"label":"Selector","href":"../en/#selector"},{"label":"Components","href":"../en/#components"},{"label":"Boundaries","href":"../en/#boundaries"},{"label":"Install","href":"../en/#install"}]' locale="en" product="public-edge" theme="dark"></re8ch-navigator>
+<main>
+<header class="hero">
+<div class="hero-copy">
+<p class="eyebrow">Public Edge</p>
+<h1>Route public traffic by health, not hope.</h1>
+<p class="lede">Public Edge Manager turns reachability, capacity and health evidence into <b>deterministic DNS answers.</b></p>
+<div class="ctas"><a class="pill" href="https://github.com/public-edge/public-edge-manager#quick-start" rel="noopener">Quick start</a><a class="more" href="https://github.com/public-edge/public-edge-manager" rel="noopener">Explore the code</a></div>
+</div>
+<div class="hero-figure"><div class="figure" data-edge="" id="selector">
+<div class="figure-head"><b>Edge selector</b><small>Click an edge to change its evidence.</small></div>
+<div class="figure-body"><svg aria-label="Edge selector" role="group" viewbox="0 0 600 350"></svg></div>
+<div class="figure-foot">
+<div aria-live="polite" class="verdict" data-edge-verdict=""></div>
+<div class="mono-pane lines" data-edge-pane=""></div>
+<small class="fig-note">A model of the selection rules. Names and domains are placeholders.</small>
+</div>
+</div></div>
+</header>
+<section class="chapter facts"><div class="figure-row readings"><div><strong data-stat="dns">UDP+TCP</strong><span>Authoritative DNS</span></div><div><strong data-stat="chart">0.8.4</strong><span>Helm chart</span></div><div><strong data-stat="default">Off</strong><span>Publishes by default</span></div><div><strong data-stat="artifacts">Signed</strong><span>Releases</span></div></div></section>
+<section class="chapter" id="components"><h2>One authority, one egress fabric, read-only views.</h2><p class="lede">Each part has one job. The decision lives in Kubernetes status, and the views never become the source of truth.</p><div class="figure-row cards"><div><strong>PublicEdgeManager</strong><p>Kubernetes controller and authoritative DNS. Discovers candidates from Kubernetes facts, excludes stale, unreachable or unready ones, and selects by locality, capacity and priority.</p><a class="more" href="https://github.com/public-edge/public-edge-manager" rel="noopener">public-edge-manager</a></div><div><strong>Mihomos Cluster</strong><p>Egress fabric. Every labelled node consumes a node-local proxy; Ready-only providers offer healthy regional and global exits next to Cilium routing.</p><a class="more" href="https://github.com/public-edge/mihomos-cluster" rel="noopener">mihomos-cluster</a></div><div><strong>Headlamp plugins</strong><p>Show edge topology, exits and health as read-only operational evidence.</p><a class="more" href="https://github.com/public-edge/headlamp-public-edge" rel="noopener">headlamp-public-edge</a></div></div></section>
+<section class="chapter paper" id="boundaries"><h2>It chooses the edge. It does not run the network.</h2><p class="lede">Public Edge Manager is application- and DNS-provider-agnostic. Optional integrations add evidence or publication; none of them is required.</p><div class="figure-row pair"><div class="yes"><h3>Public Edge Manager does</h3><ul><li><b>Candidate discovery</b><span>from Nodes, Gateways and Services, not a private inventory</span></li><li><b>Exclusion on evidence</b><span>stale, unreachable or unready candidates never publish</span></li><li><b>Controlled failover</b><span>last-known-good through short probe failures</span></li><li><b>Authoritative DNS</b><span>delegated zone over UDP and TCP</span></li></ul></div><div class="no"><h3>It never configures</h3><ul><li><b>Routers, NAT and BGP</b><span>owned by their existing operators</span></li><li><b>Certificates and app routes</b><span>owned by their controllers</span></li><li><b>DNS provider credentials</b><span>ExternalDNS writes to PowerDNS; the credential stays there</span></li><li><b>Path evidence</b><span>read from AdvFab NetworkPathAssessment resources</span></li></ul></div></div></section>
+<section class="chapter" id="install"><h2>Nothing is published until the evidence is there.</h2><p class="lede">The chart defaults to enabled: false. An edge is only published once the service directory, nameserver fallback and readiness evidence are configured.</p><ol class="figure-row steps"><li><span>Copy the example values and replace every documentation address and domain.</span></li><li><span>Install the signed OCI chart.</span></li><li><span>Register a service and inspect the derived status from the least-privilege CLI pod.</span></li></ol><p class="command"><code>helm install public-edge-manager</code></p><div class="ctas"><a class="more" href="https://github.com/public-edge/public-edge-manager/blob/main/docs/CLI.md" rel="noopener">CLI guide</a></div></section>
+<section class="chapter" id="family"><h2>Three contracts that compose.</h2><p class="lede">AdvFab produces path evidence, Public Edge consumes it to answer DNS, and Among Clusters connects clusters without sharing their keys. RE8CH Cloud runs all three as a managed service.</p><div class="figure-row family"><a href="https://advfab.org/"><img alt="" height="26" src="../marks/advfab.svg" width="26"/><strong>AdvFab</strong><p>Network evidence controller for Kubernetes.</p><small>Open source</small></a><a aria-current="page" href="https://public-edge.github.io/website/en/"><img alt="" height="26" src="../marks/public-edge.svg" width="26"/><strong>Public Edge</strong><p>Health-aware public ingress and authoritative DNS.</p><small>Open source</small></a><a href="https://among-clusters.github.io/website/en/"><img alt="" height="26" src="../marks/among-clusters.svg" width="26"/><strong>Among Clusters</strong><p>Sovereign cluster peering for BYOC services.</p><small>Open source</small></a><a href="https://cluster.re8ch.com/en/"><img alt="" height="26" src="https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon-no-edge.svg" width="26"/><strong>RE8CH Cloud</strong><p>The managed cluster network built on these projects.</p><small>Managed</small></a></div></section>
+<section class="end"><h2>Show capability. Protect infrastructure.</h2><p class="lede">The site and roadmap contain product contracts, sanitized diagrams and reviewed evidence only. Internal addresses, routing tables, tenants, credentials and raw telemetry stay in their systems of record.</p><div class="ctas"><a class="pill" href="https://github.com/public-edge/public-edge-manager/issues" rel="noopener">Roadmap</a><a class="more" href="https://github.com/public-edge/public-edge-manager/blob/main/research/MULTI_NODE_SIMULATION.md" rel="noopener">Simulation study</a></div></section>
+</main>
+<re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' locale="en" theme="dark"></re8ch-footer>
+</div>
+<script id="site-copy" type="application/json">{"zone":"authoritative DNS","zoneFoot":"deterministic answers","regions":{"apac":"Asia Pacific","emea":"Europe","amer":"Americas"},"regionsShort":{"apac":"APAC","emea":"EU","amer":"AMER"},"clients":"client locality","states":{"healthy":"healthy","full":"at capacity","failing":"probe failing","unready":"gateway unready","expired":"hold expired"},"cycleHint":"Press to change its evidence","fallback":"nameserver fallback","excluded":"excluded","holding":"holding","lkg":"last known good, {s}s left","verdict":{"okTitle":"Every locality is served in region","ok":"Each client gets its own region’s highest-priority healthy edge.","holdTitle":"Holding the last known good answer","hold":"A short probe failure does not flip DNS. If the probe still fails when the hold ends, the edge is excluded.","crossTitle":"Failing over across regions","cross":"No eligible edge is left in a region, so its clients get the next healthy edge by priority.","changed":"Answer changed for: {list}."}}</script>
+<script defer="" src="../edge.js?v=20261211-stage-1"></script>
+</body>
 </html>
