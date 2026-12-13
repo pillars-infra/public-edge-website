@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://public-edge.github.io/website/sitemap.xml
+Sitemap: https://pbedge.org/sitemap.xml
