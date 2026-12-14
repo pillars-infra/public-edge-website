@@ -33,15 +33,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s _site/index.html && test -s _site/en/index.html && test -s _site/zh-CN/index.html && test -s _site/styles.css
+          for f in index.html en/index.html zh-CN/index.html styles.css sitemap.xml robots.txt; do test -s "_site/$f"; done
           domain="$(jq -r .domain live.config.json)" wiki="$(jq -r .paths.wiki live.config.json)" community="$(jq -r .paths.community live.config.json)"
-          test -s "_site/${wiki}index.html" && test -s "_site/${community}index.html" && test -s _site/sitemap.xml
+          test -s "_site/${wiki}index.html"
+          test -s "_site/${community}index.html"
           grep -qx "$domain" _site/CNAME
           for f in $(find _site -name '*.js'); do node --check "$f"; done
           # Generated pages carry Wiki and Discussion text: refuse private addresses or keys.
-          ! grep -RIEn '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b|\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}\b|\b223\.159\.)' --include='*.html' --include='*.css' --include='*.json' _site
+          if grep -RIEn '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b|\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}\b|\b223\.159\.)' --include='*.html' --include='*.css' --include='*.json' _site; then
+            echo "::error::generated site contains a private address or key material"; exit 1
+          fi
           # Every generated page is canonical on the custom domain.
-          for f in $(find "_site/${wiki}" "_site/${community}" -name index.html); do grep -q "rel=\"canonical\"" "$f" && grep -q "https://${domain}/" "$f"; done
+          for f in $(find "_site/${wiki}" "_site/${community}" -name index.html); do
+            if ! grep -q "<link href=\"https://${domain}/[^\"]*\" rel=\"canonical\"" "$f"; then echo "::error::${f} lacks a canonical URL on ${domain}"; exit 1; fi
+          done
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

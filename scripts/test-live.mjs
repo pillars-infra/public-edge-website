@@ -30,3 +30,10 @@ test('helpers', () => {
   assert.equal(esc('<"&\'>'), '&lt;&quot;&amp;&#39;&gt;');
   assert.equal(plainExcerpt('# T\n\nSome **bold** [link](x) text.', 30), 'T Some bold link text.');
 });
+
+test('comments are removed, including unterminated ones', async () => {
+  const { stripComments } = await import('./build-live.mjs');
+  assert.equal(stripComments('a<!-- x -->b<!-- y'), 'ab');
+  assert.equal(stripComments('<!--<!-- x -->-->z'), '-->z');
+  assert.ok(!markdown('<!-- marker -->\ntext').html.includes('marker'));
+});

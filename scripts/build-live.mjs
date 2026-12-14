@@ -21,7 +21,22 @@ const EXCLUDE = new Set(['.git', '.github', '_site', 'scripts', 'node_modules', 
 // ---------------------------------------------------------------- utilities
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const slugify = name => name.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9.\-]+/g, '-').replace(/\./g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-const anchor = text => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+const anchor = text => text.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+
+// Drops HTML comments (for example dispatch markers). The result is escaped later
+// in every path, so this only keeps hidden markers out of the visible text.
+export function stripComments(text) {
+  let out = '';
+  let index = 0;
+  for (;;) {
+    const start = text.indexOf('<!--', index);
+    if (start < 0) return out + text.slice(index);
+    out += text.slice(index, start);
+    const end = text.indexOf('-->', start + 4);
+    if (end < 0) return out;
+    index = end + 3;
+  }
+}
 const isoDate = value => new Date(value).toISOString().slice(0, 10);
 
 function write(path, text) {
@@ -57,7 +72,7 @@ export function inline(text, link = u => u) {
 const splitRow = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
 
 export function markdown(source, link = u => u) {
-  const lines = source.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
+  const lines = stripComments(source.replace(/\r\n?/g, '\n')).split('\n');
   const out = [];
   const headings = [];
   let i = 0;
@@ -132,7 +147,7 @@ export function markdown(source, link = u => u) {
 }
 
 export function plainExcerpt(source, max = 220) {
-  const text = source.replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+  const text = stripComments(source).replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(^|\s)[-+#>]+(?=\s)/g, ' ').replace(/[*_`|~#>]+/g, ' ').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : text;
 }
