@@ -41,3 +41,26 @@
   .live-side { position: static; }
   .live-main { padding-top: 72px; }
 }
+/* GitHub-native Wiki elements (Wiki design standard). */
+.live-doc .alert { --alert: #4493f8; border-left: 4px solid var(--alert); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--alert) 9%, transparent); padding: 12px 18px; margin: 0 0 20px; }
+.live-doc .alert > :last-child { margin-bottom: 0; }
+.live-doc .alert-title { color: var(--alert); font-weight: 600; margin: 0 0 6px; }
+.live-doc .alert-tip { --alert: #3fb950; }
+.live-doc .alert-important { --alert: #ab7df8; }
+.live-doc .alert-warning { --alert: #d29922; }
+.live-doc .alert-caution { --alert: #f85149; }
+.live-doc .alert-note .alert-title::before { content: "ⓘ "; }
+.live-doc .alert-tip .alert-title::before { content: "💡 "; }
+.live-doc .alert-important .alert-title::before { content: "❗ "; }
+.live-doc .alert-warning .alert-title::before { content: "⚠️ "; }
+.live-doc .alert-caution .alert-title::before { content: "⛔ "; }
+.live-doc details { border: 1px solid var(--hair); border-radius: 12px; padding: 10px 16px; margin: 0 0 20px; }
+.live-doc details[open] > summary { margin-bottom: 10px; }
+.live-doc summary { cursor: pointer; font-weight: 600; }
+.live-doc kbd { font-family: var(--mono); font-size: .82em; border: 1px solid var(--hair); border-bottom-width: 2px; border-radius: 6px; padding: .05em .4em; }
+.live-doc pre.mermaid { background: none; border: 1px solid var(--hair); text-align: center; white-space: pre; font-family: var(--mono); font-size: 13px; }
+.live-doc pre.mermaid[data-processed] { white-space: normal; font-family: inherit; }
+.live-doc pre.mermaid svg { max-width: 100%; height: auto; }
+.live-doc .math[data-math="display"] { overflow-x: auto; margin: 0 0 20px; text-align: center; }
+.live-doc .footnotes { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 15px; color: var(--dim); }
+.live-doc .fnref a, .live-doc .fnback { text-decoration: none; }

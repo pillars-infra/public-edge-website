@@ -37,3 +37,35 @@ test('comments are removed, including unterminated ones', async () => {
   assert.equal(stripComments('<!--<!-- x -->-->z'), '-->z');
   assert.ok(!markdown('<!-- marker -->\ntext').html.includes('marker'));
 });
+
+test('GitHub-native Wiki elements render (Wiki design standard)', async () => {
+  const { richHead } = await import('./build-live.mjs');
+  const src = [
+    '```mermaid', 'flowchart LR', '  a["<b>x</b>"] --> b', '```', '',
+    '> [!WARNING]', '> Do **not** skip this.', '',
+    '> plain quote', '',
+    '<details>', '<summary>Full log</summary>', '', '```text', 'line', '```', '', '</details>', '',
+    'Press <kbd>Ctrl</kbd>+<kbd>C</kbd>, H<sub>2</sub>O, x<sup>2</sup><br>next. <details onclick=1>', '',
+    'Energy $E = mc^2$ costs $5 and $6, and $`a<b`$.', '',
+    '$$', '\\sum_{i=1}^n i', '$$', '',
+    '```math', 'x^2', '```', '',
+    'A claim[^src] and an unknown[^nope].', '',
+    '[^src]: The **source**.'
+  ].join('\n');
+  const { html } = markdown(src);
+  assert.match(html, /<pre class="mermaid" data-diagram="mermaid">flowchart LR\n  a\[&quot;&lt;b&gt;x&lt;\/b&gt;&quot;\] --&gt; b<\/pre>/);
+  assert.match(html, /<div class="alert alert-warning" role="note"><p class="alert-title">Warning<\/p><p>Do <strong>not<\/strong> skip this.<\/p><\/div>/);
+  assert.match(html, /<blockquote><p>plain quote<\/p><\/blockquote>/);
+  assert.match(html, /<details>\n<summary>Full log<\/summary>\n<pre><code class="language-text">line<\/code><\/pre>\n<\/details>/);
+  assert.match(html, /<kbd>Ctrl<\/kbd>\+<kbd>C<\/kbd>, H<sub>2<\/sub>O, x<sup>2<\/sup><br>next\. &lt;details onclick=1&gt;/);
+  assert.match(html, /<span class="math" data-math="inline">E = mc\^2<\/span> costs \$5 and \$6, and <span class="math" data-math="inline">a&lt;b<\/span>/);
+  assert.match(html, /<div class="math" data-math="display">\\sum_\{i=1\}\^n i<\/div>/);
+  assert.match(html, /<div class="math" data-math="display">x\^2<\/div>/);
+  assert.match(html, /A claim<sup class="fnref"><a href="#fn-src" id="fnref-src">1<\/a><\/sup> and an unknown\[\^nope\]\./);
+  assert.match(html, /<section class="footnotes" aria-label="Footnotes"><ol><li id="fn-src">The <strong>source<\/strong>\./);
+  assert.ok(!html.includes('[^src]:'));
+  assert.ok(!/<details on|<script|onerror/.test(html));
+  assert.equal(markdown('no footnotes[^x]').html, '<p>no footnotes[^x]</p>');
+  assert.equal(richHead('<p>plain</p>', 1), '');
+  assert.match(richHead(html, 2), /\.\.\/\.\.\/vendor\/katex\/katex\.min\.css.*rich\.js/s);
+});
