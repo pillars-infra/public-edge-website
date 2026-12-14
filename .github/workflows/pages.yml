@@ -4,31 +4,62 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Live content: Wiki, Discussions and Releases of the product repository are
+  # pulled at build time, so the site is rebuilt on a schedule as well.
+  schedule:
+    - cron: '23 */3 * * *'
+  repository_dispatch:
+    types: [wiki-updated, discussions-updated, release-published]
 permissions: {contents: read}
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
+    permissions: {contents: read, discussions: read}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: {node-version: 22}
+      - name: Unit tests
+        run: node --test scripts/test-live.mjs
+      - name: Build static site with live Wiki, Discussions and Releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/build-live.mjs
       - name: Validate public static site boundary
         shell: bash
         run: |
           set -euo pipefail
-          test -s index.html && test -s en/index.html && test -s zh-CN/index.html && test -s styles.css
-          ! grep -RIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|10\.[0-9]+\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|223\.159\.)' --include='*.html' --include='*.css' .
+          for f in index.html en/index.html zh-CN/index.html styles.css sitemap.xml robots.txt; do test -s "_site/$f"; done
+          domain="$(jq -r .domain live.config.json)" wiki="$(jq -r .paths.wiki live.config.json)" community="$(jq -r .paths.community live.config.json)"
+          test -s "_site/${wiki}index.html"
+          test -s "_site/${community}index.html"
+          grep -qx "$domain" _site/CNAME
+          for f in $(find _site -name '*.js'); do node --check "$f"; done
+          # Generated pages carry Wiki and Discussion text: refuse private addresses or keys.
+          if grep -RIEn '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|\b192\.168\.[0-9]{1,3}\.[0-9]{1,3}\b|\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}\b|\b223\.159\.)' --include='*.html' --include='*.css' --include='*.json' _site; then
+            echo "::error::generated site contains a private address or key material"; exit 1
+          fi
+          # Every generated page is canonical on the custom domain.
+          for f in $(find "_site/${wiki}" "_site/${community}" -name index.html); do
+            if ! grep -q "<link href=\"https://${domain}/[^\"]*\" rel=\"canonical\"" "$f"; then echo "::error::${f} lacks a canonical URL on ${domain}"; exit 1; fi
+          done
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        if: github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with: {path: _site}
   deploy:
     if: github.event_name != 'pull_request'
-    needs: validate
+    needs: build
     runs-on: ubuntu-latest
     permissions: {contents: read, pages: write, id-token: write}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with: {path: .}
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
