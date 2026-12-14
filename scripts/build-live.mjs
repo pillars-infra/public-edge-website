@@ -289,31 +289,78 @@ async function loadReleases() {
   return (items || []).filter(r => !r.draft).slice(0, config.releases?.limit || 6);
 }
 
+// ---------------------------------------------------------------- i18n
+// Every generated page exists in each site language (website design standard).
+// The chrome follows the page language; Wiki text keeps its own `lang`.
+export const LOCALES = ['en', 'zh-CN'];
+const prefix = lang => (lang === 'en' ? '' : `${lang}/`);
+const COPY = {
+  en: {
+    wiki: 'Wiki', docs: 'Documentation', openOnGitHub: 'Open on GitHub', pages: 'Wiki pages', onThisPage: 'On this page',
+    viewOnGitHub: 'View or discuss this page on GitHub', rebuilt: 'Rebuilt from GitHub', untranslated: '',
+    preparing: 'The Wiki is being prepared. Until then, the repository documentation is the reference.', readme: 'Read the README',
+    community: 'community', communityTitle: 'Community', discussionsAndReleases: 'Discussions and releases',
+    communityLede: 'Questions, ideas and announcements from GitHub Discussions, and the latest signed releases. This page is rebuilt from GitHub several times a day.',
+    start: 'Start a discussion', all: 'All discussions', discussions: 'Discussions', releases: 'Releases', allReleases: 'All releases',
+    comments: 'comments', answered: 'answered', prerelease: 'pre-release', noReleases: 'No releases published yet.',
+    noDiscussions: brand => `No public discussions yet. Ask a question or share how you run ${brand} in`,
+    communityDescription: brand => `${brand} discussions, questions and releases from GitHub.`, docsDescription: brand => `${brand} documentation.`,
+    nav: {}
+  },
+  'zh-CN': {
+    wiki: 'Wiki', docs: '文档', openOnGitHub: '在 GitHub 上打开', pages: 'Wiki 页面', onThisPage: '本页内容',
+    viewOnGitHub: '在 GitHub 上查看或讨论本页', rebuilt: '从 GitHub 重新生成于', untranslated: '本页暂无中文版，以下为英文原文。',
+    preparing: 'Wiki 正在准备中。在此之前，请以仓库文档为准。', readme: '阅读 README',
+    community: '社区', communityTitle: '社区', discussionsAndReleases: '讨论与发布',
+    communityLede: '来自 GitHub Discussions 的问题、想法和公告，以及最新的签名发布。本页每天从 GitHub 重新生成数次。',
+    start: '发起讨论', all: '全部讨论', discussions: '讨论', releases: '发布', allReleases: '全部发布',
+    comments: '条评论', answered: '已解答', prerelease: '预发布', noReleases: '尚未发布任何版本。',
+    noDiscussions: brand => `还没有公开讨论。欢迎在 GitHub Discussions 提问或分享你如何运行 ${brand}：`,
+    communityDescription: brand => `${brand} 在 GitHub 上的讨论、问答与发布。`, docsDescription: brand => `${brand} 文档。`,
+    nav: { Overview: '概览', Wiki: 'Wiki', Community: '社区', GitHub: 'GitHub', Snapshot: '快照' }
+  }
+};
+const t = lang => COPY[lang] || COPY.en;
+
 // ---------------------------------------------------------------- pages
-function page({ depth, path, title, description, body, lang = 'en', type = 'WebPage', extraHead = '' }) {
+// `alternates` maps each locale to this page's path in that locale.
+function page({ depth, path, title, description, body, lang = 'en', type = 'WebPage', extraHead = '', alternates = null }) {
   const p = depth ? '../'.repeat(depth) : './';
   const url = `https://${config.domain}/${path}`;
-  const nav = config.nav.map(item => ({ label: item.label, href: /^https?:/.test(item.href) ? item.href : `${p}${item.href}` }));
-  const languages = [{ label: 'English', value: 'en', href: `${p}${config.home.en}` }, { label: '简体中文', value: 'zh-CN', href: `${p}${config.home['zh-CN']}` }];
+  const homeOf = l => (l === 'en' ? config.home.en : config.home['zh-CN']);
+  const localHref = href => {
+    if (/^https?:/.test(href)) return href;
+    if (lang === 'en' || !href || Object.values(config.home).includes(href) || config.staticPaths.includes(href)) return `${p}${href || homeOf(lang)}`;
+    return `${p}${prefix(lang)}${href}`;
+  };
+  const nav = config.nav.map(item => ({ label: t(lang).nav[item.label] || item.label,
+    href: item.label === 'Overview' || item.href === config.home.en ? `${p}${homeOf(lang)}` : localHref(item.href) }));
+  const alt = alternates || { en: config.home.en, 'zh-CN': config.home['zh-CN'] };
+  const languages = [{ label: 'English', value: 'en', href: `${p}${alt.en}` }, { label: '简体中文', value: 'zh-CN', href: `${p}${alt['zh-CN']}` }];
+  const hreflang = alternates ? [...LOCALES.map(l => [l, alternates[l]]), ['x-default', alternates.en]]
+    .map(([l, href]) => `<link href="https://${config.domain}/${href}" hreflang="${l}" rel="alternate"/>`).join('\n') + '\n' : '';
   const ld = { '@context': 'https://schema.org', '@type': type, name: title, description, url, inLanguage: lang,
     isPartOf: { '@type': 'WebSite', name: config.brand, url: `https://${config.domain}/` },
     about: { '@type': 'SoftwareSourceCode', name: config.brand, codeRepository: `https://github.com/${config.repo}`, license: config.license } };
   return `<!DOCTYPE html>
-<html data-site="${esc(config.product)}" data-theme="dark" data-theme-lock="dark" lang="${lang}">
+<html data-site="${esc(config.product)}" data-theme="dark" lang="${lang}">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>${esc(title)} — ${esc(config.brand)}</title>
 <meta content="${esc(description)}" name="description"/>
-<meta content="#000000" name="theme-color"/>
+<meta content="light dark" name="color-scheme"/>
+<meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color"/>
+<meta content="#000000" media="(prefers-color-scheme: dark)" name="theme-color"/>
 <meta content="${esc(config.brand)}" property="og:site_name"/>
 <meta content="website" property="og:type"/>
 <meta content="${esc(title)} — ${esc(config.brand)}" property="og:title"/>
 <meta content="${esc(description)}" property="og:description"/>
 <meta content="${esc(url)}" property="og:url"/>
+<meta content="${lang === 'en' ? 'en_US' : 'zh_CN'}" property="og:locale"/>
 <meta content="summary" name="twitter:card"/>
 <link href="${esc(url)}" rel="canonical"/>
-<link href="https://${config.domain}/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
+${hreflang}<link href="https://${config.domain}/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
 <link href="${p}mark.svg" rel="icon" type="image/svg+xml"/>
 <link href="${p}stage.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}styles.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}live.css?v=${config.assetVersion}" rel="stylesheet"/>
 <link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
@@ -326,20 +373,20 @@ function page({ depth, path, title, description, body, lang = 'en', type = 'WebP
 ${extraHead}</head>
 <body class="stage live">
 <div class="shell">
-<re8ch-navigator brand="${esc(config.brand)}" extra-actions="[]" home-href="${esc(`${p}${config.home.en}`)}" language-mode="available" language-options='${esc(JSON.stringify(languages))}' links='${esc(JSON.stringify(nav))}' locale="en" product="${esc(config.product)}" theme="dark"></re8ch-navigator>
+<re8ch-navigator brand="${esc(config.brand)}" extra-actions="[]" home-href="${esc(`${p}${homeOf(lang)}`)}" language-mode="available" language-options='${esc(JSON.stringify(languages))}' links='${esc(JSON.stringify(nav))}' locale="${lang}" product="${esc(config.product)}" theme="dark"></re8ch-navigator>
 <main class="live-main">
 ${body}
 </main>
-<re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="en" theme="dark"></re8ch-footer>
+<re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="${lang}" theme="dark"></re8ch-footer>
 </div>
 </body>
 </html>
 `;
 }
 
-const stamp = () => `<p class="live-stamp">Rebuilt from GitHub <time datetime="${NOW.toISOString()}">${NOW.toISOString().replace('T', ' ').slice(0, 16)} UTC</time></p>`;
+const stamp = lang => `<p class="live-stamp">${t(lang).rebuilt} <time datetime="${NOW.toISOString()}">${NOW.toISOString().replace('T', ' ').slice(0, 16)} UTC</time></p>`;
 
-function wikiLinker(pages, depth) {
+function wikiLinker(pages, depth, lang = 'en') {
   const p = '../'.repeat(depth);
   const known = new Map(pages.map(pg => [pg.name.toLowerCase(), pg]));
   const wikiBase = new RegExp(`^https://github\\.com/${config.repo.replace('/', '\\/')}/wiki/?`, 'i');
@@ -347,8 +394,8 @@ function wikiLinker(pages, depth) {
     const local = url.replace(wikiBase, '');
     const [name, hash] = local.split('#');
     if (url !== local || (!/^[a-z]+:|^[#/.]/i.test(url))) {
-      const target = known.get(decodeURIComponent(name || 'Home').toLowerCase());
-      if (target) return `${p}${config.paths.wiki}${target.slug ? `${target.slug}/` : ''}${hash ? `#${hash}` : ''}`;
+      const target = known.get(decodeURIComponent(name || 'Home').toLowerCase().replace(/\.zh-cn$/, ''));
+      if (target) return `${p}${prefix(lang)}${config.paths.wiki}${target.slug ? `${target.slug}/` : ''}${hash ? `#${hash}` : ''}`;
       if (url === local) return `https://github.com/${config.repo}/blob/main/${url}`; // repo-relative file
     }
     return url;
@@ -363,38 +410,66 @@ export function richHead(html, depth) {
   return `${math ? `<link href="${p}vendor/katex/katex.min.css" rel="stylesheet"/>\n` : ''}<script defer="" src="${p}rich.js?v=${config.assetVersion}" type="module"></script>\n`;
 }
 
-function buildWiki(pages) {
+// `Page.zh-CN.md` is the Simplified Chinese copy of `Page.md`, not a page of its own.
+export function groupWiki(pages) {
+  const translations = new Map(pages.filter(pg => /\.zh-CN$/i.test(pg.name)).map(pg => [pg.name.replace(/\.zh-CN$/i, '').toLowerCase(), pg]));
+  const base = pages.filter(pg => !/\.zh-CN$/i.test(pg.name)).map(pg => ({ ...pg, zh: translations.get(pg.name.toLowerCase()) || null }));
+  for (const [name, pg] of translations) {
+    if (!base.some(b => b.name.toLowerCase() === name)) base.push({ ...pg, name: pg.name.replace(/\.zh-CN$/i, ''), slug: slugify(pg.name.replace(/\.zh-CN$/i, '')), zh: pg });
+  }
+  return base;
+}
+
+function buildWiki(rawPages) {
   const base = config.paths.wiki;
   const urls = [];
+  let pages = groupWiki(rawPages);
   if (pages.length && !pages.some(pg => pg.slug === '')) {
-    pages = [{ name: 'Home', slug: '', title: `${config.brand} Wiki`, lang: 'en',
+    pages = [{ name: 'Home', slug: '', title: `${config.brand} Wiki`, lang: 'en', zh: null,
       body: pages.map(pg => `- [${pg.title}](${pg.name})`).join('\n') }, ...pages];
   }
   const sorted = [...pages].sort((a, b) => (a.slug === '' ? -1 : b.slug === '' ? 1 : a.title.localeCompare(b.title)));
-  const sidebar = depth => `<nav class="live-side" aria-label="Wiki pages"><strong>Wiki</strong><ul>${sorted.map(pg => `<li><a href="${'../'.repeat(depth)}${base}${pg.slug ? `${pg.slug}/` : ''}">${esc(pg.title)}</a></li>`).join('')}</ul><a class="more" href="https://github.com/${config.repo}/wiki" rel="noopener">Open on GitHub</a></nav>`;
-  if (!pages.length) {
-    write(join(OUT, base, 'index.html'), page({ depth: 1, path: base, title: 'Wiki', description: `${config.brand} documentation.`,
-      body: `<header class="live-head"><p class="eyebrow">${esc(config.brand)} Wiki</p><h1>Documentation</h1><p class="lede">The Wiki is being prepared. Until then, the repository documentation is the reference.</p><div class="ctas"><a class="pill" href="https://github.com/${config.repo}#readme" rel="noopener">Read the README</a></div></header>` }));
-    return [`${base}`];
-  }
-  for (const pg of sorted) {
-    const depth = pg.slug ? 2 : 1;
-    const path = `${base}${pg.slug ? `${pg.slug}/` : ''}`;
-    const { html, headings } = markdown(pg.body, wikiLinker(pages, depth));
-    const toc = headings.filter(h => h.level === 2);
-    const description = plainExcerpt(pg.body, 155) || `${pg.title} — ${config.brand} documentation.`;
-    const body = `<div class="live-grid">
+  const rel = (lang, pg) => `${prefix(lang)}${base}${pg.slug ? `${pg.slug}/` : ''}`;
+  for (const lang of LOCALES) {
+    const c = t(lang);
+    const sidebar = depth => `<nav class="live-side" aria-label="${esc(c.pages)}"><strong>${c.wiki}</strong><ul>${sorted.map(pg => `<li><a href="${'../'.repeat(depth)}${rel(lang, pg)}">${esc(lang === 'en' ? pg.title : (pg.zh?.title || pg.title))}</a></li>`).join('')}</ul><a class="more" href="https://github.com/${config.repo}/wiki" rel="noopener">${c.openOnGitHub}</a></nav>`;
+    if (!pages.length) {
+      const path = `${prefix(lang)}${base}`;
+      write(join(OUT, path, 'index.html'), page({ depth: path.split('/').length - 1, path, title: c.wiki, description: c.docsDescription(config.brand), lang,
+        alternates: { en: base, 'zh-CN': `zh-CN/${base}` },
+        body: `<header class="live-head"><p class="eyebrow">${esc(config.brand)} Wiki</p><h1>${c.docs}</h1><p class="lede">${c.preparing}</p><div class="ctas"><a class="pill" href="https://github.com/${config.repo}#readme" rel="noopener">${c.readme}</a></div></header>` }));
+      urls.push(path);
+      continue;
+    }
+    for (const pg of sorted) {
+      const path = rel(lang, pg);
+      const depth = path.split('/').length - 1;
+      const source = lang === 'zh-CN' && pg.zh ? pg.zh : pg;
+      const contentLang = lang === 'zh-CN' && pg.zh ? 'zh-CN' : (source.lang || 'en');
+      const { html, headings } = markdown(source.body, wikiLinker(rawPages, depth, lang));
+      const toc = headings.filter(h => h.level === 2);
+      const description = plainExcerpt(source.body, 155) || `${source.title} — ${c.docsDescription(config.brand)}`;
+      const notice = lang !== 'en' && contentLang === 'en' && c.untranslated ? `<p class="live-note">${c.untranslated}</p>` : '';
+      const body = `<div class="live-grid">
 ${sidebar(depth)}
-<article class="live-doc" lang="${pg.lang}">
+<article class="live-doc" lang="${contentLang}">
 <p class="eyebrow">${esc(config.brand)} Wiki</p>
-<h1>${esc(pg.title)}</h1>
-${toc.length > 2 ? `<nav class="live-toc" aria-label="On this page"><ul>${toc.map(h => `<li><a href="#${esc(h.id)}">${inline(h.text)}</a></li>`).join('')}</ul></nav>` : ''}
+${notice}<h1>${esc(source.title)}</h1>
+${toc.length > 2 ? `<nav class="live-toc" aria-label="${esc(c.onThisPage)}"><ul>${toc.map(h => `<li><a href="#${esc(h.id)}">${inline(h.text)}</a></li>`).join('')}</ul></nav>` : ''}
 ${html}
-<footer class="live-doc-foot"><a class="more" href="https://github.com/${config.repo}/wiki/${encodeURIComponent(pg.name)}" rel="noopener">View or discuss this page on GitHub</a>${stamp()}</footer>
+<footer class="live-doc-foot"><a class="more" href="https://github.com/${config.repo}/wiki/${encodeURIComponent(source.name)}" rel="noopener">${c.viewOnGitHub}</a>${stamp(lang)}</footer>
 </article>
 </div>`;
-    write(join(OUT, path, 'index.html'), page({ depth, path, title: pg.title, description, body, lang: pg.lang, type: 'TechArticle', extraHead: richHead(html, depth) }));
-    urls.push(path);
+      write(join(OUT, path, 'index.html'), page({ depth, path, title: source.title, description, body, lang, type: 'TechArticle',
+        extraHead: richHead(html, depth), alternates: { en: rel('en', pg), 'zh-CN': rel('zh-CN', pg) } }));
+      urls.push(path);
+    }
+  }
+  // Earlier builds published translations under their own slug; keep those URLs working.
+  for (const pg of pages.filter(p => p.zh && p.zh.name !== p.name)) {
+    const old = `${base}${slugify(pg.zh.name)}/`;
+    const target = `https://${config.domain}/${rel('zh-CN', pg)}`;
+    write(join(OUT, old, 'index.html'), `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta content="0; url=${target}" http-equiv="refresh"/><link href="${target}" rel="canonical"/><meta content="noindex" name="robots"/><title>${esc(pg.zh.title)}</title></head><body><p><a href="${target}">${esc(pg.zh.title)}</a></p></body></html>\n`);
   }
   return urls;
 }
@@ -402,41 +477,67 @@ ${html}
 function buildCommunity(discussions, releases) {
   const base = config.paths.community;
   const newUrl = `https://github.com/${config.repo}/discussions`;
-  const cards = discussions.map(d => `<li class="live-card">
+  const urls = [];
+  for (const lang of LOCALES) {
+    const c = t(lang);
+    const cards = discussions.map(d => `<li class="live-card">
 <a href="${esc(d.html_url)}" rel="noopener"><strong>${esc(d.title)}</strong></a>
 <p>${esc(plainExcerpt(d.body || ''))}</p>
-<small><span class="tag">${esc(d.category?.emoji ? '' : '')}${esc(d.category?.name || '')}</span> · ${esc(d.user?.login || '')} · <time datetime="${esc(d.updated_at)}">${isoDate(d.updated_at)}</time> · ${Number(d.comments || 0)} comments${d.answer_html_url ? ' · answered' : ''}</small>
+<small><span class="tag">${esc(d.category?.name || '')}</span> · ${esc(d.user?.login || '')} · <time datetime="${esc(d.updated_at)}">${isoDate(d.updated_at)}</time> · ${Number(d.comments || 0)} ${c.comments}${d.answer_html_url ? ` · ${c.answered}` : ''}</small>
 </li>`).join('');
-  const rel = releases.map(r => `<li class="live-card">
+    const rel = releases.map(r => `<li class="live-card">
 <a href="${esc(r.html_url)}" rel="noopener"><strong>${esc(r.name || r.tag_name)}</strong></a>
-<small><code>${esc(r.tag_name)}</code> · <time datetime="${esc(r.published_at)}">${isoDate(r.published_at || r.created_at)}</time>${r.prerelease ? ' · pre-release' : ''}</small>
+<small><code>${esc(r.tag_name)}</code> · <time datetime="${esc(r.published_at)}">${isoDate(r.published_at || r.created_at)}</time>${r.prerelease ? ` · ${c.prerelease}` : ''}</small>
 ${r.body ? `<p>${esc(plainExcerpt(r.body, 180))}</p>` : ''}
 </li>`).join('');
-  const body = `<header class="live-head">
-<p class="eyebrow">${esc(config.brand)} community</p>
-<h1>Discussions and releases</h1>
-<p class="lede">Questions, ideas and announcements from GitHub Discussions, and the latest signed releases. This page is rebuilt from GitHub several times a day.</p>
-<div class="ctas"><a class="pill" href="${newUrl}/new/choose" rel="noopener">Start a discussion</a><a class="more" href="${newUrl}" rel="noopener">All discussions</a></div>
+    const body = `<header class="live-head">
+<p class="eyebrow">${esc(config.brand)} ${c.community}</p>
+<h1>${c.discussionsAndReleases}</h1>
+<p class="lede">${c.communityLede}</p>
+<div class="ctas"><a class="pill" href="${newUrl}/new/choose" rel="noopener">${c.start}</a><a class="more" href="${newUrl}" rel="noopener">${c.all}</a></div>
 </header>
-<section class="chapter"><h2>Discussions</h2>
-${cards ? `<ul class="live-list">${cards}</ul>` : `<p class="live-empty">No public discussions yet. Ask a question or share how you run ${esc(config.brand)} in <a href="${newUrl}" rel="noopener">GitHub Discussions</a>.</p>`}
+<section class="chapter"><h2>${c.discussions}</h2>
+${cards ? `<ul class="live-list">${cards}</ul>` : `<p class="live-empty">${esc(c.noDiscussions(config.brand))} <a href="${newUrl}" rel="noopener">GitHub Discussions</a>.</p>`}
 </section>
-<section class="chapter"><h2>Releases</h2>
-${rel ? `<ul class="live-list">${rel}</ul>` : '<p class="live-empty">No releases published yet.</p>'}
-<div class="ctas"><a class="more" href="https://github.com/${config.repo}/releases" rel="noopener">All releases</a></div>
+<section class="chapter"><h2>${c.releases}</h2>
+${rel ? `<ul class="live-list">${rel}</ul>` : `<p class="live-empty">${c.noReleases}</p>`}
+<div class="ctas"><a class="more" href="https://github.com/${config.repo}/releases" rel="noopener">${c.allReleases}</a></div>
 </section>
-${stamp()}`;
-  write(join(OUT, base, 'index.html'), page({ depth: 1, path: base, title: 'Community', description: `${config.brand} discussions, questions and releases from GitHub.`, body, type: 'CollectionPage' }));
-  return [base];
+${stamp(lang)}`;
+    const path = `${prefix(lang)}${base}`;
+    write(join(OUT, path, 'index.html'), page({ depth: path.split('/').length - 1, path, title: c.communityTitle, description: c.communityDescription(config.brand),
+      body, lang, type: 'CollectionPage', alternates: { en: base, 'zh-CN': `zh-CN/${base}` } }));
+    urls.push(path);
+  }
+  return urls;
+}
+
+// Pairs every URL with its translations: `x/` <-> `zh-CN/x/`, plus configured static pairs.
+export function alternatesFor(path) {
+  const configured = (config.alternates || {})[path];
+  if (configured) return configured;
+  for (const home of Object.values(config.home)) if (path === home) return null;
+  if (path.startsWith('zh-CN/')) { const en = path.slice(6); return { en, 'zh-CN': path, 'x-default': en }; }
+  if (config.staticPaths.includes(path)) return null;
+  return { en: path, 'zh-CN': `zh-CN/${path}`, 'x-default': path };
 }
 
 function sitemap(paths) {
   const entries = [...new Set(paths)].map(path => {
-    const alt = (config.alternates || {})[path];
+    const alt = alternatesFor(path);
     const links = alt ? Object.entries(alt).map(([lang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="https://${config.domain}/${href}"/>`).join('') : '';
     return `  <url>\n    <loc>https://${config.domain}/${path}</loc>\n    <lastmod>${isoDate(NOW)}</lastmod>${links}\n  </url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
+}
+
+// llms.txt (https://llmstxt.org): a Markdown map of the site for AI agents.
+function llms(wiki) {
+  const home = readFileSync(join(ROOT, config.home.en || '', 'index.html'), 'utf8');
+  const summary = home.match(/<meta content="([^"]*)" name="description"\/>/)?.[1] || config.brand;
+  const site = `https://${config.domain}/`;
+  const docs = groupWiki(wiki).sort((a, b) => (a.slug === "" ? -1 : b.slug === "" ? 1 : 0)).map(pg => `- [${pg.title}](${site}${config.paths.wiki}${pg.slug ? `${pg.slug}/` : ''}): ${plainExcerpt(pg.body, 140)}`);
+  return `# ${config.brand}\n\n> ${summary.replace(/&amp;/g, '&')}\n\nEnglish pages are at ${site}${config.home.en}; Simplified Chinese pages are under ${site}zh-CN/.\n\n## Documentation\n\n${docs.join('\n') || `- [Wiki](${site}${config.paths.wiki})`}\n\n## Community and source\n\n- [Community](${site}${config.paths.community}): GitHub Discussions and releases\n- [Source code](https://github.com/${config.repo}): repository, issues and releases\n- [Sitemap](${site}sitemap.xml)\n`;
 }
 
 // Mermaid and KaTeX are pinned by version and npm integrity and served from
@@ -474,6 +575,7 @@ async function main() {
   const [wiki, discussions, releases] = [loadWiki(), await loadDiscussions(), await loadReleases()];
   const urls = [...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
+  write(join(OUT, 'llms.txt'), llms(wiki));
   write(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: https://${config.domain}/sitemap.xml\n`);
   write(join(OUT, 'CNAME'), `${config.domain}\n`);
   write(join(OUT, 'live.json'), `${JSON.stringify({ generatedAt: NOW.toISOString(), repo: config.repo,
