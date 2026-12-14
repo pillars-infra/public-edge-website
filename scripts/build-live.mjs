@@ -4,8 +4,12 @@
 // Releases. Runs in GitHub Actions on push, on a schedule and on dispatch, so
 // the custom domain serves fresh, crawlable HTML without a server.
 //
-// No dependencies. Markdown is rendered by the small renderer below, which
-// escapes all raw HTML, so Wiki or Discussion content can never inject markup.
+// No runtime dependencies. Markdown is rendered by the small renderer below,
+// which escapes all raw HTML except a fixed list of attribute-free tags GitHub
+// also allows (details, summary, kbd, sub, sup, br), so Wiki or Discussion
+// content can never inject markup. GitHub-only blocks follow the Wiki design
+// standard: Mermaid and math stay as escaped text in the HTML (readable without
+// JavaScript) and are drawn in the browser by self-hosted, pinned libraries.
 
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,10 +56,23 @@ function safeUrl(url) {
   return value; // relative (wiki page names)
 }
 
+const ALLOWED_INLINE = /&lt;(\/?)(kbd|sub|sup)&gt;|&lt;br\s*\/?&gt;/g;
+let footnotes = null; // { order: [], defs: Map } while a top-level page renders
+
 export function inline(text, link = u => u) {
   const codes = [];
-  let s = text.replace(/`([^`]+)`/g, (_, code) => `\u0000${codes.push(code) - 1}\u0000`);
+  const maths = [];
+  let s = text.replace(/\$`([^`]+)`\$/g, (_, tex) => `\u0001${maths.push(tex) - 1}\u0001`);
+  s = s.replace(/`([^`]+)`/g, (_, code) => `\u0000${codes.push(code) - 1}\u0000`);
+  s = s.replace(/(^|[^\\$\w])\$(?=[^\s$])([^$\n]*?[^\s\\$])\$(?![\w$])/g, (_, pre, tex) => `${pre}\u0001${maths.push(tex) - 1}\u0001`);
   s = esc(s);
+  s = s.replace(ALLOWED_INLINE, (tag, close, name) => (name ? `<${close}${name}>` : '<br>'));
+  s = s.replace(/\[\^([^\]\s]+)\]/g, (ref, id) => {
+    if (!footnotes?.defs.has(id)) return ref;
+    if (!footnotes.order.includes(id)) footnotes.order.push(id);
+    const n = footnotes.order.indexOf(id) + 1;
+    return `<sup class="fnref"><a href="#fn-${esc(id)}" id="fnref-${esc(id)}">${n}</a></sup>`;
+  });
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) => `<img alt="${alt}" src="${esc(link(safeUrl(url.replace(/&amp;/g, '&'))))}" loading="lazy">`);
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, label, url) => {
     const href = link(safeUrl(url.replace(/&amp;/g, '&')));
@@ -66,13 +83,37 @@ export function inline(text, link = u => u) {
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_]+)__/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|[^_\w])_([^_\s][^_]*)_(?!\w)/g, '$1<em>$2</em>');
   s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/\u0001(\d+)\u0001/g, (_, i) => `<span class="math" data-math="inline">${esc(maths[i])}</span>`);
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
 }
+
+const ALERTS = { NOTE: 'Note', TIP: 'Tip', IMPORTANT: 'Important', WARNING: 'Warning', CAUTION: 'Caution' };
 
 const splitRow = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
 
 export function markdown(source, link = u => u) {
-  const lines = stripComments(source.replace(/\r\n?/g, '\n')).split('\n');
+  let lines = stripComments(source.replace(/\r\n?/g, '\n')).split('\n');
+  const top = footnotes === null;
+  if (top) {
+    footnotes = { order: [], defs: new Map() };
+    const kept = [];
+    let inFence = false;
+    for (const line of lines) {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      const def = !inFence && line.match(/^\[\^([^\]\s]+)\]:\s*(.*)$/);
+      if (def) footnotes.defs.set(def[1], def[2]);
+      else kept.push(line);
+    }
+    lines = kept;
+  }
+  try {
+    return render(lines, link, top);
+  } finally {
+    if (top) footnotes = null;
+  }
+}
+
+function render(lines, link, top) {
   const out = [];
   const headings = [];
   let i = 0;
@@ -88,9 +129,28 @@ export function markdown(source, link = u => u) {
       const body = [];
       for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) body.push(lines[i]);
       i++;
-      out.push(`<pre><code${m[2] ? ` class="language-${esc(m[2])}"` : ''}>${esc(body.join('\n'))}</code></pre>`);
+      const lang = m[2].toLowerCase();
+      if (lang === 'mermaid') out.push(`<pre class="mermaid" data-diagram="mermaid">${esc(body.join('\n'))}</pre>`);
+      else if (lang === 'math') out.push(`<div class="math" data-math="display">${esc(body.join('\n'))}</div>`);
+      else out.push(`<pre><code${m[2] ? ` class="language-${esc(m[2])}"` : ''}>${esc(body.join('\n'))}</code></pre>`);
       continue;
     }
+    if (/^\s*\$\$/.test(line)) {
+      flush();
+      const first = line.trim().slice(2);
+      const body = [];
+      if (first.endsWith('$$') && first.length > 2) { body.push(first.slice(0, -2)); i++; }
+      else {
+        if (first) body.push(first);
+        for (i++; i < lines.length && !lines[i].trim().endsWith('$$'); i++) body.push(lines[i]);
+        if (i < lines.length) { const last = lines[i].trim().slice(0, -2); if (last) body.push(last); }
+        i++;
+      }
+      out.push(`<div class="math" data-math="display">${esc(body.join('\n'))}</div>`);
+      continue;
+    }
+    if ((m = line.match(/^\s*<(\/?)details( open)?>\s*$/))) { flush(); out.push(`<${m[1]}details${m[2] && !m[1] ? ' open' : ''}>`); i++; continue; }
+    if ((m = line.match(/^\s*<summary>(.*)<\/summary>\s*$/))) { flush(); out.push(`<summary>${inline(m[1], link)}</summary>`); i++; continue; }
     if ((m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) {
       flush();
       const level = Math.max(2, m[1].length); // the page title is the only h1
@@ -116,7 +176,11 @@ export function markdown(source, link = u => u) {
       flush();
       const body = [];
       for (; i < lines.length && /^\s*>/.test(lines[i]); i++) body.push(lines[i].replace(/^\s*>\s?/, ''));
-      out.push(`<blockquote>${markdown(body.join('\n'), link).html}</blockquote>`);
+      const alert = body[0].match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+      if (alert) {
+        const kind = alert[1].toUpperCase();
+        out.push(`<div class="alert alert-${kind.toLowerCase()}" role="note"><p class="alert-title">${ALERTS[kind]}</p>${markdown(body.slice(1).join('\n'), link).html}</div>`);
+      } else out.push(`<blockquote>${markdown(body.join('\n'), link).html}</blockquote>`);
       continue;
     }
     if ((m = line.match(/^(\s*)([-*+]|\d+[.)])\s+/))) {
@@ -143,6 +207,10 @@ export function markdown(source, link = u => u) {
     i++;
   }
   flush();
+  if (top && footnotes.order.length) {
+    const items = footnotes.order.map(id => `<li id="fn-${esc(id)}">${inline(footnotes.defs.get(id), link)} <a class="fnback" href="#fnref-${esc(id)}" aria-label="Back to reference">↩</a></li>`);
+    out.push(`<section class="footnotes" aria-label="Footnotes"><ol>${items.join('')}</ol></section>`);
+  }
   return { html: out.join('\n'), headings };
 }
 
@@ -287,6 +355,14 @@ function wikiLinker(pages, depth) {
   };
 }
 
+// Pages with diagrams or maths load the self-hosted renderers (see vendor()).
+export function richHead(html, depth) {
+  const p = '../'.repeat(depth);
+  const math = html.includes('class="math"');
+  if (!math && !html.includes('class="mermaid"')) return '';
+  return `${math ? `<link href="${p}vendor/katex/katex.min.css" rel="stylesheet"/>\n` : ''}<script defer="" src="${p}rich.js?v=${config.assetVersion}" type="module"></script>\n`;
+}
+
 function buildWiki(pages) {
   const base = config.paths.wiki;
   const urls = [];
@@ -317,7 +393,7 @@ ${html}
 <footer class="live-doc-foot"><a class="more" href="https://github.com/${config.repo}/wiki/${encodeURIComponent(pg.name)}" rel="noopener">View or discuss this page on GitHub</a>${stamp()}</footer>
 </article>
 </div>`;
-    write(join(OUT, path, 'index.html'), page({ depth, path, title: pg.title, description, body, lang: pg.lang, type: 'TechArticle' }));
+    write(join(OUT, path, 'index.html'), page({ depth, path, title: pg.title, description, body, lang: pg.lang, type: 'TechArticle', extraHead: richHead(html, depth) }));
     urls.push(path);
   }
   return urls;
@@ -363,6 +439,30 @@ function sitemap(paths) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+// Mermaid and KaTeX are pinned by version and npm integrity and served from
+// this site, so pages need no third-party host at runtime.
+const VENDOR = {
+  mermaid: { version: '12.4.1', integrity: 'sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==',
+    files: ['dist/mermaid.esm.min.mjs', 'dist/chunks/mermaid.esm.min'] },
+  katex: { version: '0.19.1', integrity: 'sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==',
+    files: ['dist/katex.min.js', 'dist/katex.min.css', 'dist/fonts'] }
+};
+
+function vendor() {
+  if (process.env.LIVE_VENDOR === 'skip') return;
+  const work = mkdtempSync(join(tmpdir(), 'vendor-'));
+  for (const [name, pkg] of Object.entries(VENDOR)) {
+    const packed = JSON.parse(execFileSync('npm', ['pack', `${name}@${pkg.version}`, '--json', '--pack-destination', work], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))[0];
+    if (packed.integrity !== pkg.integrity) throw new Error(`vendor: ${name}@${pkg.version} integrity ${packed.integrity} does not match the pinned value`);
+    const dir = join(work, name);
+    mkdirSync(dir);
+    execFileSync('tar', ['xzf', join(work, packed.filename), '-C', dir, '--strip-components=1']);
+    for (const file of pkg.files) {
+      cpSync(join(dir, file), join(OUT, 'vendor', name, file.replace(/^dist\//, '')), { recursive: true, filter: src => !src.endsWith('.map') });
+    }
+  }
+}
+
 async function main() {
   config = JSON.parse(readFileSync(join(ROOT, 'live.config.json'), 'utf8'));
   rmSync(OUT, { recursive: true, force: true });
@@ -370,6 +470,7 @@ async function main() {
   for (const entry of readdirSync(ROOT)) {
     if (!EXCLUDE.has(entry)) cpSync(join(ROOT, entry), join(OUT, entry), { recursive: true });
   }
+  vendor();
   const [wiki, discussions, releases] = [loadWiki(), await loadDiscussions(), await loadReleases()];
   const urls = [...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
