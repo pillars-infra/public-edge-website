@@ -566,6 +566,37 @@ function vendor() {
   }
 }
 
+// A live public snapshot (e.g. the AdvFab field snapshot published by network-gitops Pages)
+// replaces the committed fallback only when it passes the same boundary as CI.
+const PRIVATE = /(\b10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|resourceVersion|"uid"|"namespace"|"peer"|"prefix"|"interface"|"asPath"|node-|tls-)/;
+export function validSnapshot(doc) {
+  const p = doc?.privacy || {};
+  if (p.method !== 'SHA-256' || p.domain !== 'advfab.org/public-v1' || p.rawIdentifiersPublished !== false) return false;
+  if (!Array.isArray(doc.pathAssessments) || doc.pathAssessments.length !== doc.totals?.pathAssessments) return false;
+  const states = Object.values(doc.stateDistribution?.pathAssessments || {}).reduce((a, b) => a + b, 0);
+  if (states !== doc.totals.pathAssessments) return false;
+  if ([...doc.pathAssessments, ...(doc.triangles || [])].some(item => !/^[0-9a-f]{12}$/.test(item.id))) return false;
+  if (!/^[0-9a-f]{12}$/.test(doc.source?.cluster || '') || Number.isNaN(Date.parse(doc.generatedAt))) return false;
+  return !PRIVATE.test(JSON.stringify(doc));
+}
+
+async function liveSnapshot() {
+  if (!config.snapshot) return 'none';
+  const target = join(OUT, config.snapshot.path);
+  try {
+    const response = await fetch(config.snapshot.url, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+    if (!response.ok) return `kept committed (HTTP ${response.status})`;
+    const doc = await response.json();
+    if (!validSnapshot(doc)) return 'kept committed (live snapshot failed validation)';
+    const committed = JSON.parse(readFileSync(target, 'utf8'));
+    if (Date.parse(doc.generatedAt) <= Date.parse(committed.generatedAt)) return 'kept committed (newer)';
+    write(target, `${JSON.stringify(doc)}\n`);
+    return `live ${doc.generatedAt}`;
+  } catch (error) {
+    return `kept committed (${error.message})`;
+  }
+}
+
 async function main() {
   config = JSON.parse(readFileSync(join(ROOT, 'live.config.json'), 'utf8'));
   rmSync(OUT, { recursive: true, force: true });
@@ -574,6 +605,7 @@ async function main() {
     if (!EXCLUDE.has(entry)) cpSync(join(ROOT, entry), join(OUT, entry), { recursive: true });
   }
   vendor();
+  console.log(`snapshot: ${await liveSnapshot()}`);
   const [wiki, discussions, releases] = [loadWiki(), await loadDiscussions(), await loadReleases()];
   const urls = [...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
