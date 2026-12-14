@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 
-<html data-site="public-edge" data-theme="dark" data-theme-lock="dark" lang="zh-CN">
+<html data-site="public-edge" data-theme="dark" lang="zh-CN">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Public Edge — 健康感知的 Kubernetes 公共入口</title>
 <meta content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。" name="description"/>
-<meta content="#000000" name="theme-color"/>
+<meta content="light dark" name="color-scheme"/>
+<meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color"/>
+<meta content="#000000" media="(prefers-color-scheme: dark)" name="theme-color"/>
 <meta content="Public Edge — 健康感知的 Kubernetes 公共入口" property="og:title"/>
 <meta content="Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。" property="og:description"/>
 <meta content="https://pbedge.org/zh-CN/" property="og:url"/>
@@ -16,13 +18,17 @@
 <link href="https://pbedge.org/en/" hreflang="x-default" rel="alternate"/>
 <link href="https://pbedge.org/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
 <link href="../mark.svg" rel="icon" type="image/svg+xml"/>
-<link href="../stage.css?v=20261211-stage-1" rel="stylesheet"/><link href="../styles.css?v=20261211-stage-1" rel="stylesheet"/>
+<link href="../stage.css?v=20261214-theme-1" rel="stylesheet"/><link href="../styles.css?v=20261214-theme-1" rel="stylesheet"/>
 <link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
 <link href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css" rel="stylesheet"/>
-<script src="../boot.js?v=20261211-stage-1"></script>
+<script src="../boot.js?v=20261214-theme-1"></script>
 <script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
 <script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
-<script defer="" src="../site.js?v=20261211-stage-1"></script>
+<script defer="" src="../site.js?v=20261214-theme-1"></script>
+<meta content="website" property="og:type"/>
+<meta content="Public Edge" property="og:site_name"/>
+<meta content="summary" name="twitter:card"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Public Edge — 健康感知的 Kubernetes 公共入口", "description": "Public Edge Manager 把 Kubernetes、Gateway、网络路径与探测证据转化为确定性的 DNS 应答，指向健康的区域边缘。", "url": "https://pbedge.org/zh-CN/", "inLanguage": "zh-CN", "isPartOf": {"@type": "WebSite", "name": "Public Edge", "url": "https://pbedge.org/"}, "about": {"@type": "SoftwareSourceCode", "name": "Public Edge", "codeRepository": "https://github.com/pillars-infra/public-edge-manager", "license": "https://www.apache.org/licenses/LICENSE-2.0"}}</script>
 </head>
 <body class="stage">
 <div class="shell">
@@ -55,6 +61,6 @@
 <re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='[{"label":"English","value":"en","href":"../en/"},{"label":"简体中文","value":"zh-CN","href":"../zh-CN/"}]' locale="zh-CN" theme="dark"></re8ch-footer>
 </div>
 <script id="site-copy" type="application/json">{"zone":"权威 DNS","zoneFoot":"确定性应答","regions":{"apac":"亚太","emea":"欧洲","amer":"美洲"},"regionsShort":{"apac":"APAC","emea":"EU","amer":"AMER"},"clients":"客户端区域","states":{"healthy":"健康","full":"容量已满","failing":"探测失败","unready":"Gateway 未就绪","expired":"保持期结束"},"cycleHint":"按下以改变证据","fallback":"nameserver 回退","excluded":"已排除","holding":"保持中","lkg":"最近一次良好，剩余 {s}s","verdict":{"okTitle":"每个区域都由本区域服务","ok":"每个客户端都得到本区域优先级最高的健康边缘。","holdTitle":"保持最近一次良好的应答","hold":"短暂的探测失败不会立刻翻转 DNS。保持期结束仍失败，该边缘才会被排除。","crossTitle":"跨区域故障转移","cross":"某个区域已没有合格边缘，它的客户端按优先级得到下一个健康边缘。","changed":"应答已变化：{list}。"}}</script>
-<script defer="" src="../edge.js?v=20261211-stage-1"></script>
+<script defer="" src="../edge.js?v=20261214-theme-1"></script>
 </body>
 </html>

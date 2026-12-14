@@ -69,3 +69,15 @@ test('GitHub-native Wiki elements render (Wiki design standard)', async () => {
   assert.equal(richHead('<p>plain</p>', 1), '');
   assert.match(richHead(html, 2), /\.\.\/\.\.\/vendor\/katex\/katex\.min\.css.*rich\.js/s);
 });
+
+test('translations pair with their page and every page has both languages (website design standard)', async () => {
+  const { groupWiki, LOCALES } = await import('./build-live.mjs');
+  const pages = groupWiki([
+    { name: 'Home', slug: '', title: 'Home', body: '' },
+    { name: 'Study', slug: 'study', title: 'Study', body: '' },
+    { name: 'Study.zh-CN', slug: 'study-zh-cn', title: '研究', body: '' },
+    { name: 'Only.zh-CN', slug: 'only-zh-cn', title: '仅中文', body: '' }
+  ]);
+  assert.deepEqual(pages.map(p => [p.name, p.slug, p.zh?.title || null]), [['Home', '', null], ['Study', 'study', '研究'], ['Only', 'only', '仅中文']]);
+  assert.deepEqual(LOCALES, ['en', 'zh-CN']);
+});

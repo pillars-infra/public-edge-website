@@ -1,14 +1,14 @@
 /* Generated Wiki and community pages. Uses the Stage tokens from stage.css. */
 .live-main { max-width: 1180px; margin: 0 auto; padding: 96px 24px 120px; }
 .live-head { text-align: center; padding: 32px 0 24px; }
-.live-head h1, .live-doc h1 { font: 600 clamp(34px, 4.4vw, 56px)/1.08 var(--display); letter-spacing: -.02em; margin: 0; color: var(--text); }
+.live-head h1, .live-doc h1 { font: 600 clamp(34px, 4.4vw, 56px)/1.08 var(--display); letter-spacing: -.02em; margin: 0; color: var(--ink); }
 .live .chapter { padding: 48px 0; text-align: left; }
 .live .chapter h2 { font: 600 28px/1.2 var(--display); margin: 0 0 20px; }
 .live-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; }
 .live-side { position: sticky; top: 88px; font-size: 15px; }
 .live-side strong { display: block; color: var(--dim); font-weight: 600; margin-bottom: 8px; }
 .live-side ul { list-style: none; margin: 0 0 16px; padding: 0; }
-.live-side li a { display: block; padding: 6px 0; color: var(--text); }
+.live-side li a { display: block; padding: 6px 0; color: var(--ink); }
 .live-side li a:hover { color: var(--accent); }
 .live-doc { min-width: 0; line-height: 1.6; font-size: 17px; }
 .live-doc h2 { font: 600 28px/1.2 var(--display); margin: 48px 0 12px; }
@@ -28,7 +28,7 @@
 .live-doc-foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hair); }
 .live-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .live-card { border: 1px solid var(--hair); border-radius: 14px; padding: 18px 20px; }
-.live-card a { color: var(--text); }
+.live-card a { color: var(--ink); }
 .live-card a:hover strong { color: var(--accent); }
 .live-card p { color: var(--dim); margin: 6px 0; }
 .live-card small { color: var(--dim); }
@@ -64,3 +64,4 @@
 .live-doc .math[data-math="display"] { overflow-x: auto; margin: 0 0 20px; text-align: center; }
 .live-doc .footnotes { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 15px; color: var(--dim); }
 .live-doc .fnref a, .live-doc .fnback { text-decoration: none; }
+.live-note { color: var(--dim); font-size: 15px; border: 1px dashed var(--hair); border-radius: 10px; padding: 8px 12px; margin: 0 0 16px; }

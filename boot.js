@@ -4,8 +4,30 @@
   var root = document.documentElement;
   var stored = null;
   try { stored = localStorage.getItem('re8ch-product-theme'); } catch (error) { stored = null; }
-  var dark = stored === 'dark' || ((stored === null || stored === 'auto' || stored === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  root.dataset.theme = root.dataset.themeLock || (dark ? 'dark' : 'light');
+  var explicit = stored === 'light' || stored === 'dark';
+  var system = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  var resolve = function () { return explicit ? stored : (system && system.matches ? 'dark' : 'light'); };
+  root.dataset.theme = resolve();
+
+  // The shared navigator owns the theme control, but its "auto" follows the
+  // clock. Until the reader picks a theme, hand it the system preference just
+  // before it upgrades (deferred scripts run after readyState "interactive"),
+  // and follow later system changes.
+  var follow = function () {
+    var nav = document.querySelector('re8ch-navigator');
+    var theme = resolve();
+    if (!nav) { root.dataset.theme = theme; return; }
+    if (typeof nav.applyTheme === 'function') nav.applyTheme(theme, false);
+    else nav.setAttribute('theme', theme);
+  };
+  document.addEventListener('readystatechange', function () { if (document.readyState === 'interactive') follow(); });
+  if (system && !explicit) {
+    var onChange = function () {
+      try { if (/^(light|dark)$/.test(localStorage.getItem('re8ch-product-theme') || '')) return; } catch (error) { /* storage blocked */ }
+      follow();
+    };
+    if (system.addEventListener) system.addEventListener('change', onChange); else if (system.addListener) system.addListener(onChange);
+  }
 
   var script = document.currentScript;
   var site = root.dataset.site;
