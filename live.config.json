@@ -1,0 +1,27 @@
+{
+  "product": "public-edge",
+  "brand": "Public Edge",
+  "repo": "pillars-infra/public-edge-manager",
+  "domain": "pbedge.org",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "assetVersion": "20261214-live-1",
+  "home": {"en": "en/", "zh-CN": "zh-CN/"},
+  "paths": {"wiki": "wiki/", "community": "community/"},
+  "nav": [
+    {"label": "Overview", "href": "en/"},
+    {"label": "Wiki", "href": "wiki/"},
+    {"label": "Community", "href": "community/"},
+    {"label": "GitHub", "href": "https://github.com/pillars-infra/public-edge-manager"}
+  ],
+  "staticPaths": ["en/", "zh-CN/"],
+  "alternates": {
+    "en/": {"en": "en/", "zh-CN": "zh-CN/", "x-default": "en/"},
+    "zh-CN/": {"en": "en/", "zh-CN": "zh-CN/", "x-default": "en/"}
+  },
+  "discussions": {
+    "categories": ["Announcements", "Q&A", "Ideas", "Show and tell", "Polls"],
+    "excludeMarkers": ["agenttown-dispatch"],
+    "limit": 12
+  },
+  "releases": {"limit": 6}
+}
