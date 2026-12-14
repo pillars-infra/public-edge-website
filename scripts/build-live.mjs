@@ -330,6 +330,8 @@ function page({ depth, path, title, description, body, lang = 'en', type = 'WebP
   const homeOf = l => (l === 'en' ? config.home.en : config.home['zh-CN']);
   const localHref = href => {
     if (/^https?:/.test(href)) return href;
+    const pair = (config.alternates || {})[href];
+    if (pair && pair[lang] !== undefined) return `${p}${pair[lang]}`;
     if (lang === 'en' || !href || Object.values(config.home).includes(href) || config.staticPaths.includes(href)) return `${p}${href || homeOf(lang)}`;
     return `${p}${prefix(lang)}${href}`;
   };
