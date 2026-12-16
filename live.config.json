@@ -4,7 +4,7 @@
   "repo": "pillars-infra/public-edge-manager",
   "domain": "pbedge.org",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "assetVersion": "20261214-theme-1",
+  "assetVersion": "20261217-b",
   "home": {"en": "en/", "zh-CN": "zh-CN/"},
   "paths": {"wiki": "wiki/", "community": "community/"},
   "nav": [
