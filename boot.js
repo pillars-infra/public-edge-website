@@ -39,9 +39,23 @@
   var product = products[site];
   if (!product || !script) return;
   var siteRoot = new URL('./', script.src);
-  product.icon = 'https://brand-assets.re8ch.com/PRODUCTS/' + site + '/SVG/icon.svg';
+  product.icon = 'https://brand-assets.re8ch.com/PRODUCTS/' + site + '/SVG/icon-light.svg';
   product.href = siteRoot.href;
   var config = window.RE8CH_NAVIGATOR_CONFIG = window.RE8CH_NAVIGATOR_CONFIG || {};
   config.products = config.products || {};
   config.products[site] = product;
+})();
+
+// Match the favicon and inline product marks to the navigator's resolved theme.
+(function () {
+  function syncMarks() {
+    var mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    document.querySelectorAll('link[rel="icon"], img[src*="/PRODUCTS/"]').forEach(function (el) {
+      var prop = el.tagName === 'IMG' ? 'src' : 'href';
+      var next = el[prop].replace(/(PRODUCTS\/(?:among-clusters|advfab|public-edge|bifurcate)\/SVG\/)icon(?:-light|-dark)?\.svg/, '$1icon-' + mode + '.svg');
+      if (el[prop] !== next) el[prop] = next;
+    });
+  }
+  document.addEventListener('DOMContentLoaded', syncMarks);
+  window.addEventListener('re8ch-theme-change', syncMarks);
 })();
