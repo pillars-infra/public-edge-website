@@ -39,7 +39,7 @@
   var product = products[site];
   if (!product || !script) return;
   var siteRoot = new URL('./', script.src);
-  product.icon = new URL('mark.svg', siteRoot).href;
+  product.icon = 'https://brand-assets.re8ch.com/PRODUCTS/' + site + '/SVG/icon.svg';
   product.href = siteRoot.href;
   var config = window.RE8CH_NAVIGATOR_CONFIG = window.RE8CH_NAVIGATOR_CONFIG || {};
   config.products = config.products || {};
