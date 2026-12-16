@@ -363,7 +363,7 @@ function page({ depth, path, title, description, body, lang = 'en', type = 'WebP
 <meta content="summary" name="twitter:card"/>
 <link href="${esc(url)}" rel="canonical"/>
 ${hreflang}<link href="https://${config.domain}/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
-<link href="${p}mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://brand-assets.re8ch.com/PRODUCTS/public-edge/SVG/icon.svg" rel="icon" type="image/svg+xml"/>
 <link href="${p}stage.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}styles.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}live.css?v=${config.assetVersion}" rel="stylesheet"/>
 <link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
 <link href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css" rel="stylesheet"/>
@@ -379,7 +379,7 @@ ${extraHead}</head>
 <main class="live-main">
 ${body}
 </main>
-<re8ch-footer brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="${lang}" theme="dark"></re8ch-footer>
+<re8ch-footer active-product="public-edge" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="${lang}" theme="dark"></re8ch-footer>
 </div>
 </body>
 </html>
