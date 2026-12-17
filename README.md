@@ -1,6 +1,6 @@
 # Public Edge Website
 
-Source for **[pbedge.org](https://pbedge.org)**, the bilingual product site of
+Source for **[pbedge.org](https://pbedge.org)**, the multilingual product site of
 [Public Edge Manager](https://github.com/pillars-infra/public-edge-manager).
 It presents regional delivery, healthy exit selection and inspection
 capabilities without exposing private routes, addresses, tenants, credentials
@@ -14,7 +14,7 @@ pages generated from the product repository at build time:
 | Path | Source |
 | --- | --- |
 | `/wiki/` | [public-edge-manager Wiki](https://github.com/pillars-infra/public-edge-manager/wiki), one crawlable page per Wiki page |
-| `/community/` | GitHub Discussions in public categories (Announcements, Q&A, Ideas, Show and tell, Polls) and the latest Releases |
+| `/community/` | Live public GitHub Discussions, commits, issues, organization projects and releases |
 | `/sitemap.xml`, `/robots.txt`, `/CNAME`, `/live.json` | generated for the custom domain |
 
 The `pages` workflow rebuilds and deploys on every push to `main`, every three
@@ -24,9 +24,7 @@ the same build and checks without deploying. All Markdown is rendered with raw
 HTML escaped, and the build fails if generated pages contain private addresses
 or key material, so the last good deployment stays live.
 
-Settings in `live.config.json`: product repository, domain, navigation and the
-Discussion categories that may be shown. Internal agent task pools are excluded
-by marker.
+The browser reads the selected GitHub feed directly on demand. While visible it checks for updates after three minutes. Anonymous rate limits show a retry time when provided by GitHub. The original GitHub links remain available. Task pool markers are excluded. No GitHub credentials are sent.
 
 ## Domain
 

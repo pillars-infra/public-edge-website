@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// Builds the deployable site in _site/: the reviewed static pages plus "live"
-// pages generated from the product repository's GitHub Wiki, Discussions and
-// Releases. Runs in GitHub Actions on push, on a schedule and on dispatch, so
-// the custom domain serves fresh, crawlable HTML without a server.
-//
+// Wiki pages are built statically. The browser reads public GitHub activity on demand.
 // No runtime dependencies. Markdown is rendered by the small renderer below,
 // which escapes all raw HTML except a fixed list of attribute-free tags GitHub
 // also allows (details, summary, kbd, sub, sup, br), so Wiki or Discussion
@@ -221,18 +217,6 @@ export function plainExcerpt(source, max = 220) {
 }
 
 // ---------------------------------------------------------------- sources
-async function api(path) {
-  if (process.env.LIVE_API === 'gh') {
-    return JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 32 << 20 }));
-  }
-  const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': `${config.product}-site-build` };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(`https://api.github.com/${path}`, { headers });
-  if (response.status === 404 || response.status === 410) return null;
-  if (!response.ok) throw new Error(`GET ${path}: HTTP ${response.status}`);
-  return response.json();
-}
-
 function loadWiki() {
   const dir = process.env.LIVE_WIKI_DIR || mkdtempSync(join(tmpdir(), 'wiki-'));
   if (!process.env.LIVE_WIKI_DIR) {
@@ -270,25 +254,6 @@ function readWikiDir(dir) {
   });
 }
 
-async function loadDiscussions() {
-  const items = await api(`repos/${config.repo}/discussions?per_page=50&sort=updated&direction=desc`).catch(error => {
-    console.warn(`discussions: ${error.message}`);
-    return null;
-  });
-  const allow = new Set((config.discussions?.categories || []).map(c => c.toLowerCase()));
-  const markers = config.discussions?.excludeMarkers || [];
-  return (items || []).filter(d => !d.locked && allow.has(String(d.category?.name || '').toLowerCase())
-    && !markers.some(marker => String(d.body || '').includes(marker))).slice(0, config.discussions?.limit || 12);
-}
-
-async function loadReleases() {
-  const items = await api(`repos/${config.repo}/releases?per_page=20`).catch(error => {
-    console.warn(`releases: ${error.message}`);
-    return null;
-  });
-  return (items || []).filter(r => !r.draft).slice(0, config.releases?.limit || 6);
-}
-
 // ---------------------------------------------------------------- i18n
 // Every generated page exists in each site language (website design standard).
 // The chrome follows the page language; Wiki text keeps its own `lang`.
@@ -300,7 +265,7 @@ const COPY = {
     viewOnGitHub: 'View or discuss this page on GitHub', rebuilt: 'Rebuilt from GitHub', untranslated: '',
     preparing: 'The Wiki is being prepared. Until then, the repository documentation is the reference.', readme: 'Read the README',
     community: 'community', communityTitle: 'Community', discussionsAndReleases: 'Discussions and releases',
-    communityLede: 'Questions, ideas and announcements from GitHub Discussions, and the latest signed releases. This page is rebuilt from GitHub several times a day.',
+    communityLede: 'Questions, ideas and announcements from GitHub Discussions, and the latest releases. Select a tab to read the latest public entries from GitHub.',
     start: 'Start a discussion', all: 'All discussions', discussions: 'Discussions', releases: 'Releases', allReleases: 'All releases',
     comments: 'comments', answered: 'answered', prerelease: 'pre-release', noReleases: 'No releases published yet.',
     noDiscussions: brand => `No public discussions yet. Ask a question or share how you run ${brand} in`,
@@ -312,7 +277,7 @@ const COPY = {
     viewOnGitHub: '在 GitHub 上查看或讨论本页', rebuilt: '从 GitHub 重新生成于', untranslated: '本页暂无中文版，以下为英文原文。',
     preparing: 'Wiki 正在准备中。在此之前，请以仓库文档为准。', readme: '阅读 README',
     community: '社区', communityTitle: '社区', discussionsAndReleases: '讨论与发布',
-    communityLede: '来自 GitHub Discussions 的问题、想法和公告，以及最新的签名发布。本页每天从 GitHub 重新生成数次。',
+    communityLede: '来自 GitHub Discussions 的问题、想法和公告，以及最新发布。选择下方分类，直接查看 GitHub 最新公开内容。',
     start: '发起讨论', all: '全部讨论', discussions: '讨论', releases: '发布', allReleases: '全部发布',
     comments: '条评论', answered: '已解答', prerelease: '预发布', noReleases: '尚未发布任何版本。',
     noDiscussions: brand => `还没有公开讨论。欢迎在 GitHub Discussions 提问或分享你如何运行 ${brand}：`,
@@ -478,36 +443,19 @@ ${html}
   return urls;
 }
 
-function buildCommunity(discussions, releases) {
+function buildCommunity() {
   const base = config.paths.community;
   const newUrl = `https://github.com/${config.repo}/discussions`;
   const urls = [];
   for (const lang of LOCALES) {
     const c = t(lang);
-    const cards = discussions.map(d => `<li class="live-card">
-<a href="${esc(d.html_url)}" rel="noopener"><strong>${esc(d.title)}</strong></a>
-<p>${esc(plainExcerpt(d.body || ''))}</p>
-<small><span class="tag">${esc(d.category?.name || '')}</span> · ${esc(d.user?.login || '')} · <time datetime="${esc(d.updated_at)}">${isoDate(d.updated_at)}</time> · ${Number(d.comments || 0)} ${c.comments}${d.answer_html_url ? ` · ${c.answered}` : ''}</small>
-</li>`).join('');
-    const rel = releases.map(r => `<li class="live-card">
-<a href="${esc(r.html_url)}" rel="noopener"><strong>${esc(r.name || r.tag_name)}</strong></a>
-<small><code>${esc(r.tag_name)}</code> · <time datetime="${esc(r.published_at)}">${isoDate(r.published_at || r.created_at)}</time>${r.prerelease ? ` · ${c.prerelease}` : ''}</small>
-${r.body ? `<p>${esc(plainExcerpt(r.body, 180))}</p>` : ''}
-</li>`).join('');
     const body = `<header class="live-head">
 <p class="eyebrow">${esc(config.brand)} ${c.community}</p>
 <h1>${c.discussionsAndReleases}</h1>
 <p class="lede">${c.communityLede}</p>
 <div class="ctas"><a class="pill" href="${newUrl}/new/choose" rel="noopener">${c.start}</a><a class="more" href="${newUrl}" rel="noopener">${c.all}</a></div>
 </header>
-<section class="chapter"><h2>${c.discussions}</h2>
-${cards ? `<ul class="live-list">${cards}</ul>` : `<p class="live-empty">${esc(c.noDiscussions(config.brand))} <a href="${newUrl}" rel="noopener">GitHub Discussions</a>.</p>`}
-</section>
-<section class="chapter"><h2>${c.releases}</h2>
-${rel ? `<ul class="live-list">${rel}</ul>` : `<p class="live-empty">${c.noReleases}</p>`}
-<div class="ctas"><a class="more" href="https://github.com/${config.repo}/releases" rel="noopener">${c.allReleases}</a></div>
-</section>
-${stamp(lang)}`;
+<a class="more" href="https://github.com/${config.repo}/releases">${c.allReleases} ↗</a>`;
     const path = `${prefix(lang)}${base}`;
     write(join(OUT, path, 'index.html'), page({ depth: path.split('/').length - 1, path, title: c.communityTitle, description: c.communityDescription(config.brand),
       body, lang, type: 'CollectionPage', alternates: { en: base, 'zh-CN': `zh-CN/${base}` } }));
@@ -603,6 +551,12 @@ async function liveSnapshot() {
 
 // Short translated introductions. Wiki articles and discussions retain their source language.
 const introductions = [
+  ["fil", "Filipino", "Pumili ng pampublikong pasukan sa Kubernetes ayon sa kalagayan ng serbisyo.", "Dokumentasyon", "Komunidad", "Source code"],
+  ["he", "עברית", "בחרו נקודות כניסה ציבוריות לפי תקינות השירות.", "תיעוד", "קהילה", "קוד מקור"],
+  ["ms", "Bahasa Melayu", "Pilih pintu masuk awam Kubernetes berdasarkan kesihatan perkhidmatan.", "Dokumentasi", "Komuniti", "Kod sumber"],
+  ["nl", "Nederlands", "Selecteer openbare Kubernetes-ingangen op basis van gezondheidscontroles.", "Documentatie", "Community", "Broncode"],
+  ["sw", "Kiswahili", "Chagua njia za kuingia kwenye Kubernetes kulingana na afya ya huduma.", "Nyaraka", "Jumuiya", "Msimbo chanzo"],
+  ["uk", "Українська", "Вибирайте публічні точки входу Kubernetes за станом сервісів.", "Документація", "Спільнота", "Вихідний код"],
   [
     "zh-TW",
     "繁體中文",
@@ -799,7 +753,7 @@ function publishGuides() {
     index.push(`- [${brand} (${name})](${url}) — ${description}`);
     for (const file of ['llm.txt','llms.txt']) write(join(OUT,lang,file),summary);
     write(join(OUT,lang,'index.html'), `<!doctype html>
-<html lang="${lang}" dir="${['ar','fa','ur'].includes(lang)?'rtl':'ltr'}">
+<html lang="${lang}" dir="${['ar','fa','ur','he'].includes(lang)?'rtl':'ltr'}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">${alternates}
@@ -834,17 +788,21 @@ async function main() {
   }
   vendor();
   console.log(`snapshot: ${await liveSnapshot()}`);
-  const [wiki, discussions, releases] = [loadWiki(), await loadDiscussions(), await loadReleases()];
-  const urls = [...introductions.map(([lang]) => lang + "/"), ...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
+  const wiki = loadWiki();
+  const urls = [...introductions.map(([lang]) => lang + "/"), ...config.staticPaths, ...buildWiki(wiki), ...buildCommunity()];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
   const directory = llms(wiki) + '\n## Languages\n' + publishGuides() + '\n';
   for (const file of ['llm.txt','llms.txt']) write(join(OUT,file),directory);
+  for (const path of new Set(urls)) {
+    const file = join(OUT, path, 'index.html');
+    if (existsSync(file)) write(file, readFileSync(file,'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js"></script></body>'));
+  }
   write(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: https://${config.domain}/sitemap.xml\n`);
   write(join(OUT, 'CNAME'), `${config.domain}\n`);
   write(join(OUT, 'live.json'), `${JSON.stringify({ generatedAt: NOW.toISOString(), repo: config.repo,
     wiki: wiki.map(pg => ({ title: pg.title, path: `${config.paths.wiki}${pg.slug ? `${pg.slug}/` : ''}` })),
-    discussions: discussions.length, releases: releases.map(r => r.tag_name) }, null, 2)}\n`);
-  console.log(`built ${relative(ROOT, OUT)}: ${wiki.length} wiki pages, ${discussions.length} discussions, ${releases.length} releases, ${urls.length} sitemap URLs`);
+    community: "browser" }, null, 2)}\n`);
+  console.log(`built ${relative(ROOT, OUT)}: ${wiki.length} wiki pages, ${urls.length} sitemap URLs`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
