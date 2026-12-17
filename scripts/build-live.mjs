@@ -339,6 +339,8 @@ function page({ depth, path, title, description, body, lang = 'en', type = 'WebP
     href: item.label === 'Overview' || item.href === config.home.en ? `${p}${homeOf(lang)}` : localHref(item.href) }));
   const alt = alternates || { en: config.home.en, 'zh-CN': config.home['zh-CN'] };
   const languages = [{ label: 'English', value: 'en', href: `${p}${alt.en}` }, { label: '简体中文', value: 'zh-CN', href: `${p}${alt['zh-CN']}` }];
+  languages.push(...introductions.map(([value,label]) => ({ value, label, href: '/' + value + '/' })));
+  // Keep the language picker complete, but only advertise actual translations to crawlers.
   const hreflang = alternates ? [...LOCALES.map(l => [l, alternates[l]]), ['x-default', alternates.en]]
     .map(([l, href]) => `<link href="https://${config.domain}/${href}" hreflang="${l}" rel="alternate"/>`).join('\n') + '\n' : '';
   const ld = { '@context': 'https://schema.org', '@type': type, name: title, description, url, inLanguage: lang,
@@ -774,6 +776,14 @@ function publishGuides() {
       .replace(/<link [^>]*hreflang="[^"]+"[^>]*>/g, '')
       .replace('</head>', alternates + '\n</head>')
       .replace(/language-options='[^']*'/g, `language-options='${options}'`));
+    const references = [paths.wiki, paths.community].map(path => {
+      const target = origin + '/' + (value === 'en' ? '' : 'zh-CN/') + path;
+      return `- [${path.split('/')[0]}](${target})`;
+    });
+    if (href !== '/') {
+      const summary = `# ${brand} (${value})\n\n${origin}${href}\n\n${references.join('\n')}\n`;
+      for (const file of ['llm.txt','llms.txt']) write(join(OUT,href,file),summary);
+    }
     index.push(`- [${brand} (${value})](${origin}${href})`);
   }
   for (const [lang, name, description, wiki, community, source] of introductions) {
