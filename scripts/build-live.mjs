@@ -795,7 +795,7 @@ async function main() {
   for (const file of ['llm.txt','llms.txt']) write(join(OUT,file),directory);
   for (const path of new Set(urls)) {
     const file = join(OUT, path, 'index.html');
-    if (existsSync(file)) write(file, readFileSync(file,'utf8').replace('src="/pulse.js"', 'src="/pulse.js?v=1217b"').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=1217b"></script></body>'));
+    if (existsSync(file)) write(file, readFileSync(file,'utf8').replace('src="/pulse.js"', 'src="/pulse.js?v=stream1"').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream1"></script></body>'));
   }
   write(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: https://${config.domain}/sitemap.xml\n`);
   write(join(OUT, 'CNAME'), `${config.domain}\n`);
