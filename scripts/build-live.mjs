@@ -791,11 +791,12 @@ async function main() {
   const wiki = loadWiki();
   const urls = [...introductions.map(([lang]) => lang + "/"), ...config.staticPaths, ...buildWiki(wiki), ...buildCommunity()];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
-  const directory = llms(wiki) + '\n## Languages\n' + publishGuides() + '\n';
+  const directory = llms(wiki) + '\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pbedge.org&page=/llms.txt\n' + '\n## Languages\n' + publishGuides() + '\n';
   for (const file of ['llm.txt','llms.txt']) write(join(OUT,file),directory);
   for (const path of new Set(urls)) {
     const file = join(OUT, path, 'index.html');
     if (existsSync(file)) write(file, readFileSync(file,'utf8')
+      .replace('</h1>', () => `</h1><p><a style="color:inherit;text-decoration:underline" href="https://re8ch.com/inquire?site=pbedge.org&amp;page=${encodeURIComponent('/' + path.replace(/^[/]+/, ''))}">${path.startsWith('zh') ? '产品咨询' : 'Contact sales'}</a></p>`)
       .replace('</head>', '<script defer referrerpolicy="no-referrer" src="https://re8ch.com/cdn/analytics/v1.js"></script></head>')
       .replace('src="/pulse.js"', 'src="/pulse.js?v=stream1"').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream2"></script></body>'));
   }
