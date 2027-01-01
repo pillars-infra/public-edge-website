@@ -29,7 +29,7 @@ for (const file of readdirSync(site, { recursive: true })) {
   if (!/\.(html|js|css|json|txt|svg|xml)$/.test(file)) continue;
   let text = readFileSync(join(site, file), 'utf8');
   for (const exception of exceptions) text = text.replace(exception, '');
-  if (generated.some((path) => path && `/${file}`.includes(`/${path}`))) text = (text.match(/<(script|link|site-header|site-footer)\b[^>]*>/g) || []).join('\n');
+  if (generated.some((path) => path && `/${file}`.includes(`/${path}`))) text = (text.match(/<(script|link|site-header|site-footer)\b[^>]*>/gi) || []).join('\n');
   for (const [found] of text.matchAll(/.{0,60}re8ch.{0,60}/gi)) problems.push(`${file}: ${found}`);
   if (!file.endsWith('.html')) continue;
   for (const [, url] of text.matchAll(/["'](\/shell\/[^"']+)["']/g)) {
