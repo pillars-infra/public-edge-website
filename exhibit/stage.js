@@ -30,7 +30,7 @@ function start() {
   const style = document.createElement("style");
   style.textContent = `
  html:has(#product-exhibit),body:has(#product-exhibit){overflow-x:clip}
- body:has(#product-exhibit) re8ch-footer{display:block;max-height:72svh;overflow:auto}
+ body:has(#product-exhibit) site-footer{display:block;max-height:72svh;overflow:auto}
  body:has(#product-exhibit)>footer{max-height:20svh;overflow:auto}
  html:has(.exhibit-reader[open]){overflow:hidden}
  dialog.exhibit-reader{position:fixed;inset:0;width:100%;max-width:none;max-height:none;height:100dvh;background:var(--bg,Canvas);color:inherit;border:0;margin:0;padding:46px 0 20px;overflow:auto;overscroll-behavior:contain}

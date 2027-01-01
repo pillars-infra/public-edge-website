@@ -26,6 +26,21 @@ or key material, so the last good deployment stays live.
 
 The browser reads the selected GitHub feed directly on demand. While visible it checks for updates after three minutes. Anonymous rate limits show a retry time when provided by GitHub. The original GitHub links remain available. Task pool markers are excluded. No GitHub credentials are sent.
 
+## Header and footer
+
+`shell/` holds the header, the footer and the product icons of the Pillars sites. They are
+built files and are served from this domain, so the page needs no other host for them. Do
+not edit them here. The source and the build are in
+[brand-assets](https://github.com/biziops/brand-assets#header-and-footer-for-sites-of-other-brands):
+
+```sh
+node scripts/build-site-shell.mjs shells/pillars.json ../public-edge-website/shell
+```
+
+`node scripts/check-shell.mjs _site` checks that they are unchanged and that no page takes
+its header, footer, icons or links from elsewhere. The site build adds their version to
+every address, so browsers pick up a new one at once.
+
 ## Domain
 
 `pbedge.org` (and `www.pbedge.org`) are DNS-only CNAMEs to
