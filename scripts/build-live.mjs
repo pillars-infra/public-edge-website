@@ -330,23 +330,23 @@ function page({ depth, path, title, description, body, lang = 'en', type = 'WebP
 <meta content="summary" name="twitter:card"/>
 <link href="${esc(url)}" rel="canonical"/>
 ${hreflang}<link href="https://${config.domain}/sitemap.xml" rel="sitemap" title="Sitemap" type="application/xml"/>
-<link href="https://brand-assets.re8ch.com/PRODUCTS/public-edge/SVG/icon-light.svg" rel="icon" type="image/svg+xml"/>
+<link href="/shell/PRODUCTS/public-edge/SVG/icon-light.svg" rel="icon" type="image/svg+xml"/>
 <link href="${p}stage.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}styles.css?v=${config.assetVersion}" rel="stylesheet"/><link href="${p}live.css?v=${config.assetVersion}" rel="stylesheet"/>
-<link href="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.css" rel="stylesheet"/>
-<link href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css" rel="stylesheet"/>
+<link href="/shell/site-header.css" rel="stylesheet"/>
+<link href="/shell/site-footer.css" rel="stylesheet"/>
 <script src="${p}boot.js?v=${config.assetVersion}"></script>
-<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
-<script defer="" src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
+<script defer="" src="/shell/site-header.js"></script>
+<script defer="" src="/shell/site-footer.js"></script>
 <script defer="" src="${p}site.js?v=${config.assetVersion}"></script>
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 ${extraHead}</head>
 <body class="stage live">
 <div class="shell">
-<re8ch-navigator brand="${esc(config.brand)}" extra-actions="[]" home-href="${esc(`${p}${homeOf(lang)}`)}" language-mode="available" language-options='${esc(JSON.stringify(languages))}' links='${esc(JSON.stringify(nav))}' locale="${lang}" product="${esc(config.product)}" theme="dark"></re8ch-navigator>
+<site-header brand="${esc(config.brand)}" extra-actions="[]" home-href="${esc(`${p}${homeOf(lang)}`)}" language-mode="available" language-options='${esc(JSON.stringify(languages))}' links='${esc(JSON.stringify(nav))}' locale="${lang}" product="${esc(config.product)}" theme="dark"></site-header>
 <main class="live-main">
 ${body}
 </main>
-<re8ch-footer active-product="public-edge" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="${lang}" theme="dark"></re8ch-footer>
+<site-footer active-product="public-edge" language-mode="available" language-options='${esc(JSON.stringify(languages))}' locale="${lang}" theme="dark"></site-footer>
 </div>
 </body>
 </html>
@@ -758,10 +758,10 @@ function publishGuides() {
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">${alternates}
 <meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${url}">
-<link rel="icon" href="https://brand-assets.re8ch.com/PRODUCTS/${product}/SVG/icon.svg">
-<script defer src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
-<link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css">
-<script defer src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
+<link rel="icon" href="/shell/PRODUCTS/${product}/SVG/icon-light.svg">
+<script defer src="/shell/site-header.js"></script>
+<link rel="stylesheet" href="/shell/site-footer.css">
+<script defer src="/shell/site-footer.js"></script>
 <style>
 body{margin:0;background:#f4f7fb;color:#162033;font:16px/1.6 system-ui}
 :root[data-theme=dark] body{background:#0c1220;color:#edf5ff}
@@ -771,10 +771,10 @@ p{max-width:32em;font-size:clamp(20px,3vw,32px)}
 main a{display:inline-block;color:inherit;padding:12px 20px;border:1px solid #8999ab80;border-radius:32px;text-decoration:none;margin:4px}
 main a:hover{background:#649bfa30}
 </style></head><body>
-<re8ch-navigator product="${product}" brand="${brand}" locale="${lang}" home-href="/${lang}/" language-mode="available" language-options='${options}' links='${esc(JSON.stringify(links))}'></re8ch-navigator>
-<main><small>RE8CH / ${name}</small><h1>${brand}</h1><p>${esc(description)}</p>
+<site-header product="${product}" brand="${brand}" locale="${lang}" home-href="/${lang}/" language-mode="available" language-options='${options}' links='${esc(JSON.stringify(links))}'></site-header>
+<main><small>Pillars Cloud / ${name}</small><h1>${brand}</h1><p>${esc(description)}</p>
 ${links.map(({href,label})=>`<a href="${href}">${label} ↗</a>`).join('')}
-</main><re8ch-footer active-product="${product}" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" locale="${lang}"></re8ch-footer></body></html>\n`);
+</main><site-footer active-product="${product}" locale="${lang}"></site-footer></body></html>\n`);
   }
   return index.join('\n');
 }
@@ -798,7 +798,12 @@ async function main() {
     if (existsSync(file)) write(file, readFileSync(file,'utf8')
       .replace('</h1>', () => `</h1><p><a style="color:inherit;text-decoration:underline" href="https://re8ch.com/inquire?site=pbedge.org&amp;page=${encodeURIComponent('/' + path.replace(/^[/]+/, ''))}">${path.startsWith('zh') ? '产品咨询' : 'Contact sales'}</a></p>`)
       .replace('</head>', '<script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script><script defer referrerpolicy="no-referrer" src="https://re8ch.com/cdn/analytics/v1.js"></script></head>')
-      .replace('src="/pulse.js"', 'src="/pulse.js?v=stream1"').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream2"></script></body>'));
+      .replace('src="/pulse.js"', 'src="/pulse.js?v=shell1"').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=shell1"></script></body>'));
+  }
+  // The header and footer have a version of their own: a new one gets new addresses.
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'shell', 'shell.json'), 'utf8'));
+  for (const file of readdirSync(OUT, { recursive: true })) {
+    if (file.endsWith('.html')) write(join(OUT, file), readFileSync(join(OUT, file), 'utf8').replace(/(["'])(\/shell\/[^"'?]+)\1/g, `$1$2?v=${version}$1`));
   }
   write(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: https://${config.domain}/sitemap.xml\n`);
   write(join(OUT, 'CNAME'), `${config.domain}\n`);

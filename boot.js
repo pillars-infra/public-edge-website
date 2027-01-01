@@ -1,9 +1,9 @@
 // Runs synchronously in <head>: paint the stored theme first, then register this
-// open-source project with the shared RE8CH navigator before it renders.
+// open-source project with the shared site header before it renders.
 (function () {
   var root = document.documentElement;
   var stored = null;
-  try { stored = localStorage.getItem('re8ch-product-theme'); } catch (error) { stored = null; }
+  try { stored = localStorage.getItem('site-product-theme'); } catch (error) { stored = null; }
   var explicit = stored === 'light' || stored === 'dark';
   var system = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
   var resolve = function () { return explicit ? stored : (system && system.matches ? 'dark' : 'light'); };
@@ -14,7 +14,7 @@
   // before it upgrades (deferred scripts run after readyState "interactive"),
   // and follow later system changes.
   var follow = function () {
-    var nav = document.querySelector('re8ch-navigator');
+    var nav = document.querySelector('site-header');
     var theme = resolve();
     if (!nav) { root.dataset.theme = theme; return; }
     if (typeof nav.applyTheme === 'function') nav.applyTheme(theme, false);
@@ -23,7 +23,7 @@
   document.addEventListener('readystatechange', function () { if (document.readyState === 'interactive') follow(); });
   if (system && !explicit) {
     var onChange = function () {
-      try { if (/^(light|dark)$/.test(localStorage.getItem('re8ch-product-theme') || '')) return; } catch (error) { /* storage blocked */ }
+      try { if (/^(light|dark)$/.test(localStorage.getItem('site-product-theme') || '')) return; } catch (error) { /* storage blocked */ }
       follow();
     };
     if (system.addEventListener) system.addEventListener('change', onChange); else if (system.addListener) system.addListener(onChange);
@@ -39,9 +39,9 @@
   var product = products[site];
   if (!product || !script) return;
   var siteRoot = new URL('./', script.src);
-  product.icon = 'https://brand-assets.re8ch.com/PRODUCTS/' + site + '/SVG/icon-light.svg';
+  product.icon = '/shell/PRODUCTS/' + site + '/SVG/icon-light.svg';
   product.href = siteRoot.href;
-  var config = window.RE8CH_NAVIGATOR_CONFIG = window.RE8CH_NAVIGATOR_CONFIG || {};
+  var config = window.SITE_HEADER_CONFIG = window.SITE_HEADER_CONFIG || {};
   config.products = config.products || {};
   config.products[site] = product;
 })();
@@ -57,5 +57,5 @@
     });
   }
   document.addEventListener('DOMContentLoaded', syncMarks);
-  window.addEventListener('re8ch-theme-change', syncMarks);
+  window.addEventListener('site-theme-change', syncMarks);
 })();

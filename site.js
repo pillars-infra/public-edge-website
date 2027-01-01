@@ -15,7 +15,7 @@
   // The navigator owns the theme control; mirror its result onto the footer.
   var root = document.documentElement;
   function syncFooter() {
-    document.querySelectorAll('re8ch-footer').forEach(function (footer) {
+    document.querySelectorAll('site-footer').forEach(function (footer) {
       if (footer.getAttribute('theme') !== root.dataset.theme) footer.setAttribute('theme', root.dataset.theme || 'light');
     });
   }

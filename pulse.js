@@ -77,7 +77,7 @@
   observe();
   setInterval(()=>{if(!document.hidden) observe();},300000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) observe();});
-  const footer=document.querySelector('re8ch-footer');
+  const footer=document.querySelector('site-footer');
   const sync=()=>footer.setAttribute('theme',document.documentElement.dataset.theme||'light');
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   sync();
