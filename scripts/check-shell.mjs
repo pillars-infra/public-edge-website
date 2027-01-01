@@ -12,11 +12,7 @@ for (const [file, sha256] of Object.entries(files)) {
   if (createHash('sha256').update(readFileSync(join(site, 'shell', file))).digest('hex') !== sha256) problems.push(`shell/${file} was changed by hand`);
 }
 
-// Still provided by RE8CH: product inquiries and visit statistics.
 const exceptions = [
-  /https:\/\/re8ch\.com\/inquire\?[^"\s<]*/g,
-  /<script defer src="https:\/\/brand-assets\.re8ch\.com\/dist\/contact\/v1\/card\.js"><\/script>/g,
-  /<script defer referrerpolicy="no-referrer" src="https:\/\/re8ch\.com\/cdn\/analytics\/v1\.js"><\/script>/g,
   // The real name of a label in the product's API.
   /peering\.re8ch\.com\/advertise=true/g,
 ];
